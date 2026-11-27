@@ -1,0 +1,2693 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <title>Ashyq Ui · Ашық Үй — ТКШ өтінім және ашық есеп қолданбасы</title>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --font-scale: 1;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --warn-bg: #fef3c7;
+      --warn-ink: #92400e;
+      --info-bg: #e0f2fe;
+      --info-ink: #075985;
+      --bad-bg: #fee2e2;
+      --bad-ink: #991b1b;
+      --radius: 16px;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: calc(16px * var(--font-scale)); }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: 1rem; line-height: 1.45; color: inherit; }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      transition: transform 0.16s var(--ease), background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.22s var(--ease), opacity 0.2s var(--ease);
+    }
+
+    button:active { transform: scale(0.97); }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+    .hidden { display: none !important; }
+
+    .ashyq-logo-svg { display: block; margin: 0 auto; flex-shrink: 0; filter: drop-shadow(0 6px 14px rgba(29, 78, 216, 0.16)); }
+    .splash-logo-svg { width: 96px; height: 96px; }
+    .header-logo-svg { width: 32px; height: 32px; margin: 0; filter: drop-shadow(0 2px 5px rgba(29, 78, 216, 0.14)); }
+    .auth-logo-svg { width: 58px; height: 58px; margin: 0; }
+    .reg-logo-svg { width: 46px; height: 46px; margin: 0; }
+
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #eff6ff 55%, #dbeafe 100%);
+      transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+    }
+
+    .splash-screen.splash-hide { opacity: 0; transform: scale(1.02); pointer-events: none; }
+    .splash-logo-wrap { display: flex; align-items: center; justify-content: center; width: 100%; margin-bottom: 14px; }
+    .splash-title { margin: 0 auto; font-size: 1.5rem; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; }
+    .splash-sub { margin: 6px auto 16px; font-size: 0.92rem; color: var(--muted); max-width: 300px; }
+    .splash-progress-track { width: min(240px, 72vw); height: 5px; margin: 0 auto; border-radius: 999px; background: rgba(29, 78, 216, 0.16); overflow: hidden; }
+    .splash-progress-bar { width: 100%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0ea5e9, #1d4ed8); }
+
+    .container { width: 100%; max-width: 900px; margin: 0 auto; padding: 16px 16px calc(122px + env(safe-area-inset-bottom, 0px)); }
+
+    .toast-wrap { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 2500; width: min(92vw, 540px); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast { background: var(--ink); color: #ffffff; padding: 12px 16px; border-radius: 12px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.24); font-weight: 600; animation: toastEnter 0.24s var(--ease-out) both; transition: opacity 0.22s var(--ease), transform 0.22s var(--ease); }
+    .toast.toast-leaving { opacity: 0; transform: translateY(-8px) scale(0.97); }
+
+    @keyframes toastEnter { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes viewEnter { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes subPanelReveal { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes dropdownOpen { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes gridFade { from { opacity: 0.35; } to { opacity: 1; } }
+
+    .view-anim { animation: viewEnter 0.2s var(--ease-out) both; }
+    .sub-reveal { animation: subPanelReveal 0.2s var(--ease-out) both; }
+    .grid-anim { animation: gridFade 0.18s var(--ease-out) both; }
+
+    .reg-step-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .reg-step-pill { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-soft); color: var(--muted); font-size: 0.86rem; font-weight: 700; text-align: center; }
+    .reg-step-pill.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .reg-step-pill.done { background: var(--ok-bg); border-color: #86efac; color: var(--ok-ink); }
+
+    .otp-box { padding: 12px; border-radius: 12px; background: var(--primary-soft); border: 1px solid #bfdbfe; margin-bottom: 14px; }
+    .otp-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .otp-row input { flex: 1 1 160px; }
+
+    .secret-input-wrap { position: relative; display: flex; align-items: center; }
+    .secret-input-wrap input { padding-right: 46px !important; }
+    .secret-toggle-btn { position: absolute; right: 6px; width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+    .secret-toggle-btn:hover { color: var(--primary); background: var(--primary-soft); }
+
+    .custom-select { position: relative; width: 100%; }
+    .custom-select-trigger { width: 100%; min-height: 44px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--line); background: #ffffff; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font-weight: 600; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+    .custom-select-trigger > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .custom-select-trigger:hover { border-color: var(--primary); background: var(--surface-soft); }
+    .custom-select.open .custom-select-trigger { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); }
+    .custom-select-chevron { width: 20px; height: 20px; flex-shrink: 0; color: var(--muted); transition: transform 0.22s var(--ease), color 0.22s var(--ease); }
+    .custom-select.open .custom-select-chevron { transform: rotate(180deg); color: var(--primary); }
+
+    .custom-select-menu { position: absolute; z-index: 1250; background: #ffffff; border: 1.5px solid #93c5fd; border-radius: 14px; padding: 6px; box-shadow: 0 16px 38px rgba(15, 23, 42, 0.24); animation: dropdownOpen 0.14s var(--ease-out) both; max-height: 270px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .custom-option { width: 100%; padding: 10px 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; color: var(--ink); }
+    .custom-option > span:first-child { min-width: 0; flex: 1 1 auto; }
+    .custom-option:hover { background: var(--primary-soft); color: var(--primary); }
+    .custom-option.selected { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+    .custom-option-sub { display: block; font-size: 0.78rem; font-weight: 400; color: var(--muted); margin-top: 1px; }
+    .custom-option-check { width: 18px; height: 18px; flex-shrink: 0; color: var(--primary); opacity: 0; }
+    .custom-option.selected .custom-option-check { opacity: 1; }
+
+    .manage-ticket-card { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1px solid var(--line); border-radius: 14px; padding: 15px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); }
+    .manage-controls-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+    @media (max-width: 780px) { .manage-controls-grid { grid-template-columns: 1fr; } }
+
+    .mgr-note-box { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 7px 12px; border-radius: 12px; border: 1px solid var(--line); background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+    .mgr-note-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14); }
+    .mgr-note-icon { width: 18px; height: 18px; flex-shrink: 0; color: var(--muted); }
+    .mgr-note-box input.mgr-note { flex: 1 1 auto; min-width: 0; border: none !important; background: transparent !important; padding: 2px 0 !important; min-height: 28px !important; box-shadow: none !important; font-size: 0.94rem; }
+    .mgr-note-box input.mgr-note:focus { outline: none !important; }
+    .mgr-note-counter { flex-shrink: 0; font-size: 0.74rem; font-weight: 700; color: #64748b; background: var(--surface-soft); border: 1px solid #e2e8f0; border-radius: 999px; padding: 2px 7px; }
+
+    .period-picker-wrap { position: relative; display: inline-block; }
+    .period-trigger { min-height: 38px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: #ffffff; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+    .period-trigger:hover { border-color: var(--primary); background: var(--surface-soft); }
+    .period-chevron { width: 15px; height: 15px; transition: transform 0.22s var(--ease); }
+    .period-picker-wrap.open .period-chevron { transform: rotate(180deg); color: var(--primary); }
+
+    .period-popover { position: absolute; z-index: 1250; width: min(88vw, 290px); background: #ffffff; border: 1.5px solid #93c5fd; border-radius: 16px; padding: 12px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24); animation: dropdownOpen 0.14s var(--ease-out) both; }
+    .period-year-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+    .period-year-btn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-soft); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+    .period-year-title { font-weight: 800; font-size: 1rem; }
+    .period-months-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .period-month-btn { position: relative; padding: 8px 6px; border-radius: 10px; border: 1px solid #e2e8f0; background: var(--surface-soft); font-size: 0.88rem; font-weight: 600; text-align: center; }
+    .period-month-btn.has-data::after { content: ""; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; background: #16a34a; }
+    .period-month-btn.selected { background: var(--primary); border-color: var(--primary); color: #ffffff; font-weight: 700; }
+    .period-month-btn.selected.has-data::after { background: #ffffff; }
+    .period-legend { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; justify-content: space-between; }
+    .period-dot-sample { display: inline-flex; align-items: center; gap: 5px; }
+    .period-dot-sample i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #16a34a; }
+
+    .sub-choice-box { margin: -2px 0 14px; padding: 12px; border-radius: 12px; background: var(--surface-soft); border: 1px solid #bfdbfe; }
+    .sub-choice-label { font-size: 0.875rem; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip-btn { min-height: 36px; padding: 6px 12px; border-radius: 999px; background: #ffffff; border: 1px solid var(--line); font-size: 0.875rem; font-weight: 600; }
+    .chip-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .chip-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+
+    .topbar { position: sticky; top: 0; z-index: 800; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); }
+    .topbar-inner { max-width: 900px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+    .brand-title { font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .auth-hero-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+    .brand-meta { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .font-scale-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+    .font-scale-option { min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-soft); font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .font-scale-option:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .font-scale-option.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .font-scale-option .scale-sub { font-size: 0.76rem; font-weight: 600; opacity: 0.85; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: 12px; font-weight: 600; text-align: center; }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-soft); color: var(--ink); border-color: var(--line); }
+    .btn-secondary:hover { background: #e2e8f0; }
+    .btn-ghost { background: #ffffff; color: var(--ink); border-color: var(--line); }
+    .btn-ghost:hover { background: #fee2e2; border-color: #fca5a5; color: var(--bad-ink); }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 0.88rem; border-radius: 10px; }
+
+    .card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    .card-urgent { background: #fef2f2; border: 2px solid #ef4444; }
+    .card-highlight { background: var(--primary-soft); border: 1px solid #bfdbfe; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 0.84rem; font-weight: 700; }
+    .badge-red { background: var(--bad-bg); color: var(--bad-ink); }
+    .badge-amber { background: var(--warn-bg); color: var(--warn-ink); }
+    .badge-blue { background: var(--info-bg); color: var(--info-ink); }
+    .badge-green { background: var(--ok-bg); color: var(--ok-ink); }
+    .badge-gray { background: #e2e8f0; color: #334155; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-weight: 600; margin-bottom: 6px; }
+    .field input, .field select, .field textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #ffffff; }
+    .field input.input-error { border-color: #dc2626; background: #fef2f2; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14); }
+    .field-error { margin-top: 6px; font-size: 0.85rem; font-weight: 600; color: var(--bad-ink); }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12); }
+    .field textarea { min-height: 88px; resize: vertical; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 680px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .stat-box { position: relative; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .stat-label { font-size: 0.875rem; color: var(--muted); }
+    .stat-value { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+
+    .chart-box { margin-bottom: 16px; padding: 14px; border-radius: 14px; background: var(--surface-soft); border: 1px solid #e2e8f0; }
+    .chart-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; align-items: end; min-height: 150px; padding-top: 12px; }
+    .chart-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .chart-pair { display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 104px; width: 100%; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; }
+    .chart-bar { width: 18px; min-height: 4px; border-radius: 6px 6px 0 0; transition: height 0.25s var(--ease); }
+    .chart-bar.inc { background: #16a34a; }
+    .chart-bar.exp { background: #dc2626; }
+    .chart-period-label { font-size: 0.8rem; font-weight: 700; }
+    .chart-legend-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
+    .chart-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .chart-swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+    .stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    @media (max-width: 600px) { .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .step-item { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-soft); font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    .step-item.done { background: var(--ok-bg); border-color: #86efac; color: var(--ok-ink); }
+    .step-item.current { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+    .timeline { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface-soft); border: 1px solid #e2e8f0; }
+    .timeline-row { position: relative; padding-left: 16px; border-left: 2px solid var(--line); font-size: 0.9rem; }
+    .timeline-row::before { content: ""; position: absolute; left: -6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+    .timeline-row + .timeline-row { margin-top: 10px; }
+
+    .bottom-nav { position: fixed; left: 0; right: 0; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 800; padding: 0 12px; pointer-events: none; }
+    .bottom-nav-inner { pointer-events: auto; max-width: 720px; margin: 0 auto; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 22px; padding: 6px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12); display: flex; align-items: stretch; justify-content: space-between; gap: 4px; }
+    .nav-item { position: relative; flex: 1 1 0; min-width: 0; min-height: 54px; padding: 6px 6px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 0.78rem; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .nav-item:hover { color: var(--ink); background: var(--surface-soft); }
+    .nav-item.active { color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px #bfdbfe; }
+    .nav-dot { position: absolute; top: 6px; right: 18%; width: 8px; height: 8px; border-radius: 50%; background: #dc2626; }
+
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .auth-tab { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); font-weight: 700; background: var(--surface-soft); }
+    .auth-tab.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+
+    .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .list-clean { list-style: none; margin: 0; padding: 0; }
+    .list-clean li { padding: 12px 0; border-bottom: 1px solid #e2e8f0; }
+    .list-clean li:last-child { border-bottom: none; }
+    .archive-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+    .poll-bar-track { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 5px; }
+    .poll-bar-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width 0.28s var(--ease); }
+
+    .receipt-box { margin-top: 14px; padding: 14px; border-radius: 14px; border: 1px dashed #93c5fd; background: #f8fafc; }
+    .ticket-photo-preview { margin-top: 8px; max-width: 100%; max-height: 220px; border-radius: 12px; border: 1px solid var(--line); object-fit: cover; display: block; cursor: zoom-in; }
+
+    .lightbox-backdrop { position: fixed; inset: 0; z-index: 2600; background: rgba(15, 23, 42, 0.85); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .lightbox-card { position: relative; max-width: 92vw; max-height: 88vh; background: #0f172a; border-radius: 16px; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.16); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .lightbox-card img { max-width: 100%; max-height: 75vh; border-radius: 10px; object-fit: contain; }
+
+    .resident-row-card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+
+    .profile-hero-card { background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); border: 1px solid #bfdbfe; border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    .profile-hero-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .profile-avatar { width: 62px; height: 62px; border-radius: 18px; background: linear-gradient(135deg, #0ea5e9 0%, #1d4ed8 100%); color: #ffffff; font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .profile-identity { min-width: 0; flex: 1 1 auto; }
+    .profile-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .profile-name-title { margin: 0; font-size: 1.25rem; font-weight: 800; }
+    .profile-submeta { font-size: 0.88rem; color: var(--muted); margin-top: 3px; }
+    .profile-info-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(147, 197, 253, 0.45); }
+    .profile-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: #ffffff; border: 1px solid var(--line); font-size: 0.84rem; font-weight: 600; }
+
+    .profile-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 600px) { .profile-stats-grid { grid-template-columns: 1fr; } }
+    .profile-mini-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .profile-mini-stat .label { font-size: 0.8rem; color: var(--muted); }
+    .profile-mini-stat .val { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
+
+    .profile-input-wrap { position: relative; display: flex; align-items: center; }
+    .profile-input-icon { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+    .profile-input-wrap input { padding-left: 38px !important; }
+    .urgent-editor-box { margin-top: 12px; padding: 12px; border-radius: 12px; background: #ffffff; border: 1px solid #fca5a5; }
+
+    @media print {
+      .topbar, .bottom-nav, .toast-wrap, #splashScreen, #residentPayForm, #exportCsvBtn, #togglePayFormBtn, .period-picker-wrap, #floatingPortalLayer, #photoLightbox { display: none !important; }
+      body { background: #ffffff; }
+      .container { padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <template id="ashyqLogoTemplate">
+    <svg class="ashyq-logo-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Үй суреті">
+      <rect x="4" y="4" width="56" height="56" rx="16" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5" />
+      <path d="M32 14L13 29V49C13 50.1 13.9 51 15 51H49C50.1 51 51 50.1 51 49V29L32 14Z" fill="#ffffff" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round" />
+      <path d="M27 51V38C27 36.9 27.9 36 29 36H35C36.1 36 37 36.9 37 38V51" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.5" stroke-linejoin="round" />
+      <rect x="21" y="29" width="6" height="6" rx="1.5" fill="#0ea5e9" />
+      <rect x="37" y="29" width="6" height="6" rx="1.5" fill="#0ea5e9" />
+    </svg>
+  </template>
+
+  <div id="splashScreen" class="splash-screen" role="status" aria-live="polite" aria-label="Қолданба ашылуда">
+    <div id="splashLogoSlot" class="splash-logo-wrap"></div>
+    <h1 class="splash-title">Ashyq Ui · Ашық Үй</h1>
+    <p class="splash-sub">ТКШ өтінім және ашық есеп қолданбасы</p>
+    <div class="splash-progress-track"><div id="splashProgressBar" class="splash-progress-bar"></div></div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+  <div id="photoLightbox" class="lightbox-backdrop hidden" role="dialog" aria-modal="true" aria-label="Фотосуретті үлкейтіп көру">
+    <div class="lightbox-card">
+      <div class="row-between" style="width: 100%; color: #ffffff;">
+        <span id="lightboxTitle" style="font-weight: 700; font-size: 0.92rem;">Өтінім фотосуреті</span>
+        <button type="button" id="closeLightboxBtn" class="btn btn-secondary btn-sm">Жабу ✕</button>
+      </div>
+      <img id="lightboxImg" src="" alt="Үлкейтілген фотосурет" />
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-info">
+        <div class="brand-title">
+          <span id="headerLogoSlot"></span>
+          <span id="headerTitle">Ashyq Ui · Ашық Үй</span>
+        </div>
+        <div id="headerMeta" class="brand-meta">ТКШ өтінім және ашық есеп қолданбасы</div>
+      </div>
+      <div id="buildingSwitcherBox" class="hidden" style="min-width: 180px; max-width: 240px;"></div>
+    </div>
+  </header>
+
+  <main id="authScreen" class="container view-anim">
+    <div class="card">
+      <div class="auth-hero-brand">
+        <span id="authLogoSlot"></span>
+        <div>
+          <h1 style="margin: 0; font-size: 1.4rem;">«Ашық Үй» қолданбасына қош келдіңіз</h1>
+          <div style="font-size: 0.86rem; color: var(--muted);">Ashyq Ui · Ортақ бұлттық база және ТКШ есебі</div>
+        </div>
+      </div>
+      <p style="margin: 0 0 16px; color: var(--muted);">
+        Үйдегі шұғыл хабарландыруларды оқу, өтінімдердің орындалу тарихын бір жерден бақылау және қаржы есебін ашық қарау үшін кіріңіз немесе тіркеліңіз.
+      </p>
+
+      <div class="auth-tabs">
+        <button type="button" id="tabLogin" class="auth-tab active">Кіру</button>
+        <button type="button" id="tabRegister" class="auth-tab">Тіркелу</button>
+      </div>
+
+      <form id="loginForm" class="sub-reveal" novalidate>
+        <div class="field">
+          <label for="loginEmail">Email пошта</label>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="name@example.com" required />
+          <div id="loginEmailError" class="field-error hidden" role="alert"></div>
+        </div>
+
+        <div class="field">
+          <label for="loginPhone">Телефон нөмірі</label>
+          <input id="loginPhone" type="tel" autocomplete="tel" placeholder="+7 (701) 555-12-34" required />
+          <div id="loginPhoneError" class="field-error hidden" role="alert"></div>
+        </div>
+
+        <div class="otp-box">
+          <div class="row-between" style="margin-bottom: 8px;">
+            <label for="loginEmailCode" style="margin: 0; font-weight: 700;">Email растау коды (6 сан)</label>
+            <button type="button" id="loginSendCodeBtn" class="btn btn-secondary btn-sm">Email код жіберу</button>
+          </div>
+          <div class="otp-row">
+            <input id="loginEmailCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+            <span id="loginCodeStatus" style="font-size: 0.82rem; color: var(--muted); font-weight: 600;">Код жіберілмеген</span>
+          </div>
+          <div id="loginCodeError" class="field-error hidden" role="alert"></div>
+        </div>
+
+        <div class="field">
+          <label for="loginPin">4 таңбалы PIN-код</label>
+          <input id="loginPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" required />
+          <div id="loginPinError" class="field-error hidden" role="alert"></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Email кодпен кіру</button>
+      </form>
+
+      <form id="registerForm" class="hidden sub-reveal" novalidate>
+        <div class="auth-hero-brand" style="padding: 10px 12px; border-radius: 14px; background: var(--surface-soft); border: 1px solid #e2e8f0; margin-bottom: 14px;">
+          <span id="regLogoSlot"></span>
+          <div>
+            <div style="font-weight: 800; font-size: 1rem;">Жаңа аккаунт тіркеу</div>
+            <div style="font-size: 0.82rem; color: var(--muted);">Аккаунт ортақ базада сақталады</div>
+          </div>
+        </div>
+
+        <div class="reg-step-bar" aria-label="Тіркелу қадамдары">
+          <div id="regStepPill1" class="reg-step-pill active">1-қадам: Жеке және мекенжай</div>
+          <div id="regStepPill2" class="reg-step-pill">2-қадам: Email код, рөл және PIN</div>
+        </div>
+
+        <div id="regStep1Panel" class="sub-reveal">
+          <div class="grid-2">
+            <div class="field">
+              <label for="regName">Аты-жөніңіз (толық, кемінде 2 сөз)</label>
+              <input id="regName" type="text" placeholder="Мысалы: Айдос Серікұлы" />
+              <div id="regNameError" class="field-error hidden" role="alert"></div>
+            </div>
+            <div class="field">
+              <label for="regPhone">Телефон нөмірі</label>
+              <input id="regPhone" type="tel" autocomplete="tel" placeholder="+7 (702) 444-11-22" />
+              <div id="regPhoneError" class="field-error hidden" role="alert"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="regEmail">Email пошта</label>
+            <input id="regEmail" type="email" autocomplete="email" placeholder="name@example.com" />
+            <div id="regEmailError" class="field-error hidden" role="alert"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="regBuilding">Үй / Тұрғын кешен</label>
+              <input id="regBuilding" type="text" placeholder="Мысалы: Абай даңғылы, 45-үй" />
+              <div id="regBuildingError" class="field-error hidden" role="alert"></div>
+            </div>
+            <div class="field">
+              <label for="regApt">Пәтер нөмірі</label>
+              <input id="regApt" type="text" placeholder="24-пәтер" />
+              <div id="regAptError" class="field-error hidden" role="alert"></div>
+            </div>
+          </div>
+
+          <button type="button" id="regNextStepBtn" class="btn btn-primary" style="width: 100%;">Келесі қадамға өту →</button>
+        </div>
+
+        <div id="regStep2Panel" class="hidden sub-reveal">
+          <div class="otp-box">
+            <div class="row-between" style="margin-bottom: 8px;">
+              <label for="regEmailCode" style="margin: 0; font-weight: 700;">Email поштаға келген код (6 сан)</label>
+              <button type="button" id="regSendCodeBtn" class="btn btn-secondary btn-sm">Email код жіберу</button>
+            </div>
+            <div class="otp-row">
+              <input id="regEmailCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+              <span id="regCodeStatus" style="font-size: 0.82rem; color: var(--muted); font-weight: 600;">Код жіберілмеген</span>
+            </div>
+            <div id="regCodeError" class="field-error hidden" role="alert"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label id="regRoleLabel" for="regRoleTrigger">Рөл</label>
+              <div id="regRoleDropdown" class="custom-select"></div>
+            </div>
+            <div class="field">
+              <label for="regPin">Жаңа PIN-код (4 сан)</label>
+              <div class="secret-input-wrap">
+                <input id="regPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
+                <button type="button" class="secret-toggle-btn" data-toggle-secret="regPin" aria-label="PIN-кодты көрсету немесе жасыру">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <div id="regPinError" class="field-error hidden" role="alert"></div>
+            </div>
+          </div>
+
+          <div id="managerCodeField" class="field hidden sub-reveal">
+            <label for="regManagerCode">Басқарушы растау коды</label>
+            <input id="regManagerCode" type="text" placeholder="Басқарушы кодын енгізіңіз" />
+            <div id="managerCodeError" class="field-error hidden" role="alert"></div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 4px;">
+            <button type="button" id="regPrevStepBtn" class="btn btn-secondary">← Артқа</button>
+            <button type="submit" class="btn btn-primary">Тіркелу және кіру</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <main id="appScreen" class="container hidden">
+    <section id="tab-home" class="app-tab view-anim">
+      <div id="urgentBox" class="card card-urgent hidden"></div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom: 12px;">
+          <div>
+            <h2 style="margin: 0; font-size: 1.25rem;">Үйдің ағымдағы жағдайы</h2>
+            <div style="color: var(--muted); font-size: 0.9rem;">Өтінімдер мен есептер бойынша қысқаша көрсеткіш</div>
+          </div>
+          <button type="button" id="quickCreateBtn" class="btn btn-primary">+ Жаңа өтінім</button>
+        </div>
+
+        <div class="grid-3">
+          <div class="stat-box"><div class="stat-label">Жұмыс үстінде</div><div id="kpiActiveTickets" class="stat-value" style="color: var(--warn-ink);">0</div></div>
+          <div class="stat-box"><div class="stat-label">Орындалғаны</div><div id="kpiDoneTickets" class="stat-value" style="color: var(--ok-ink);">0</div></div>
+          <div class="stat-box"><div class="stat-label">Соңғы есеп кезеңі</div><div id="kpiPeriod" class="stat-value" style="color: var(--primary);">—</div></div>
+        </div>
+
+        <form id="ticketForm" class="hidden sub-reveal" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+          <div class="grid-2">
+            <div class="field">
+              <label id="ticketCategoryLabel" for="ticketCategoryTrigger">Санаты</label>
+              <div id="ticketCategoryDropdown" class="custom-select"></div>
+            </div>
+            <div class="field">
+              <label for="ticketLocation">Подъезд / Пәтер / Аумақ</label>
+              <input id="ticketLocation" type="text" placeholder="2-подъезд, 14-пәтер" required />
+            </div>
+          </div>
+
+          <div id="ticketSubChoicesBox" class="sub-choice-box">
+            <div class="sub-choice-label">Нақты жұмыс / ақау түрін таңдаңыз:</div>
+            <div id="ticketSubChips" class="chip-group"></div>
+          </div>
+
+          <div class="field">
+            <label for="ticketDesc">Мәселені нақты сипаттаңыз</label>
+            <textarea id="ticketDesc" placeholder="Мысалы: 2-подъезд кіреберісіндегі шам жанбай тұр" required></textarea>
+          </div>
+
+          <div class="field">
+            <label for="ticketPhotoInput">Фотосурет бекіту (міндетті емес)</label>
+            <input id="ticketPhotoInput" type="file" accept="image/*" />
+            <img id="ticketPhotoPreview" class="ticket-photo-preview hidden" alt="Өтінім фотосуретінің алдын ала көрінісі" />
+          </div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-primary">Өтінімді жіберу</button>
+            <button type="button" id="cancelTicketFormBtn" class="btn btn-secondary">Болдырмау</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="latestTicketCard" class="card card-highlight hidden"></div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom: 10px;">
+          <div>
+            <h2 style="margin: 0; font-size: 1.2rem;">Тұрғындар дауыс беруі</h2>
+            <div style="color: var(--muted); font-size: 0.88rem;">Ортақ үй шешімдері бойынша сауалнама</div>
+          </div>
+        </div>
+        <div id="pollsContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom: 8px;">
+          <h2 style="margin: 0; font-size: 1.2rem;">Үй хабарландырулары</h2>
+          <span id="unreadAnnBadge" class="badge badge-red hidden">0 жаңа</span>
+        </div>
+        <ul id="announcementsList" class="list-clean"></ul>
+      </div>
+    </section>
+
+    <section id="tab-tickets" class="app-tab view-anim hidden">
+      <div id="ticketsFilterCard" class="card">
+        <div class="row-between" style="margin-bottom: 10px;">
+          <div>
+            <h2 style="margin: 0; font-size: 1.25rem;">Барлық өтінімдер жинағы</h2>
+            <div style="color: var(--muted); font-size: 0.9rem;">Бұрынғы және ағымдағы өтінімдердің бірыңғай тізімі, тарихы мен толықтырулары</div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="resetTicketFiltersBtn" class="btn btn-secondary btn-sm">Тазалау</button>
+            <button type="button" id="goCreateFromTicketsBtn" class="btn btn-primary btn-sm">+ Өтінім беру</button>
+          </div>
+        </div>
+
+        <div id="archiveCounts" class="archive-summary"></div>
+
+        <div class="chip-group" style="margin-top: 12px;">
+          <button type="button" class="chip-btn active" data-quick-filter="all">Барлығы</button>
+          <button type="button" class="chip-btn" data-quick-filter="mine">Менің өтінімдерім</button>
+          <button type="button" class="chip-btn" data-quick-filter="active">Белсенді</button>
+          <button type="button" class="chip-btn" data-quick-filter="archive">Орындалды</button>
+        </div>
+
+        <div class="grid-3" style="margin-top: 14px;">
+          <div class="field" style="margin-bottom: 0;">
+            <label for="ticketSearch">Іздеу</label>
+            <input id="ticketSearch" type="search" placeholder="Нөмір, мекенжай, шебер..." />
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <label id="ticketCategoryFilterLabel" for="ticketCategoryFilterTrigger">Санаты</label>
+            <div id="ticketCategoryFilterDropdown" class="custom-select"></div>
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <label id="ticketStatusFilterLabel" for="ticketStatusFilterTrigger">Күйі / Мәртебесі</label>
+            <div id="ticketStatusFilterDropdown" class="custom-select"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ticketsContainer"></div>
+    </section>
+
+    <section id="tab-reports" class="app-tab view-anim hidden">
+      <div id="myApartmentPaymentBox" class="card card-highlight"></div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom: 12px;">
+          <div>
+            <h2 style="margin: 0; font-size: 1.2rem;">Ашық қаржы және жұмыс есебі</h2>
+            <p style="margin: 4px 0 0; color: var(--muted);">Түскен жарналар, шығындар және айлық салыстыру</p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <div id="periodPickerWrap" class="period-picker-wrap"></div>
+            <button type="button" id="togglePayFormBtn" class="btn btn-primary btn-sm">Жарна төлеу</button>
+            <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-sm">CSV жүктеу</button>
+          </div>
+        </div>
+
+        <div id="financeChartBox" class="chart-box"></div>
+
+        <form id="residentPayForm" class="hidden sub-choice-box" style="margin-top: 10px;">
+          <div class="sub-choice-label">Айлық жарнаны төлеу</div>
+          <div class="grid-2">
+            <div class="field">
+              <label id="payCategoryLabel" for="payCategoryTrigger">Төлем бағыты</label>
+              <div id="payCategoryDropdown" class="custom-select"></div>
+            </div>
+            <div class="field">
+              <label for="payAmount">Сомасы (₸)</label>
+              <input id="payAmount" type="number" min="100" step="100" value="6500" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label id="payMethodLabel" for="payMethodTrigger">Төлем түрін таңдаңыз</label>
+            <div id="payMethodDropdown" class="custom-select"></div>
+          </div>
+
+          <div id="payMethodExtra" class="field sub-reveal"></div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-primary btn-sm">Төлемді есепке тіркеу</button>
+            <button type="button" id="cancelPayFormBtn" class="btn btn-secondary btn-sm">Жабу</button>
+          </div>
+        </form>
+
+        <div id="receiptPanel" class="receipt-box hidden"></div>
+
+        <div class="grid-3" style="margin-bottom: 14px;">
+          <div class="stat-box"><div class="stat-label">Түскен қаражат</div><div id="statIncome" class="stat-value" style="color: var(--ok-ink);">0 ₸</div></div>
+          <div class="stat-box"><div class="stat-label">Жұмсалғаны</div><div id="statExpense" class="stat-value" style="color: var(--bad-ink);">0 ₸</div></div>
+          <div class="stat-box"><div class="stat-label">Қалдық</div><div id="statBalance" class="stat-value" style="color: var(--primary);">0 ₸</div></div>
+        </div>
+
+        <h3 style="margin: 12px 0 6px; font-size: 1.05rem;">Жазбалар тізімі</h3>
+        <ul id="financeList" class="list-clean"></ul>
+      </div>
+    </section>
+
+    <section id="tab-manage" class="app-tab view-anim hidden">
+      <div class="card">
+        <h2 style="margin: 0 0 12px; font-size: 1.2rem;">Жаңа үй / ТКШ нысанын қосу</h2>
+        <form id="addBuildingForm">
+          <div class="grid-2">
+            <div class="field" style="margin-bottom: 0;">
+              <label for="newBuildingAddress">Жаңа үй мекенжайы</label>
+              <input id="newBuildingAddress" type="text" placeholder="Мысалы: Тәуке хан даңғылы, 12-үй" required />
+            </div>
+            <div class="field" style="margin-bottom: 0; display: flex; align-items: flex-end;">
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Үйді тізімге қосу</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="margin: 0 0 12px; font-size: 1.2rem;">Жаңа дауыс беру ашу</h2>
+        <form id="pollForm">
+          <div class="field">
+            <label for="pollQuestion">Сауалнама сұрағы</label>
+            <input id="pollQuestion" type="text" placeholder="Мысалы: Аулаға бейнебақылау камераларын орнатайық па?" required />
+          </div>
+          <div class="field">
+            <label for="pollCustomOptions">Қосымша нұсқалар (үтір арқылы, міндетті емес — бос болса «Қолдаймын / Қарсымын / Қалыс» беріледі)</label>
+            <input id="pollCustomOptions" type="text" placeholder="Мысалы: 1-нұсқа: Камера, 2-нұсқа: Шлагбаум, 3-нұсқа: Жарық" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Дауыс беруді жариялау</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="margin: 0 0 12px; font-size: 1.2rem;">Жаңа хабарландыру шығару</h2>
+        <form id="announcementForm">
+          <div class="grid-2">
+            <div class="field">
+              <label id="annTypeLabel" for="annTypeTrigger">Түрі</label>
+              <div id="annTypeDropdown" class="custom-select"></div>
+            </div>
+            <div class="field">
+              <label for="annTitle">Тақырыбы</label>
+              <input id="annTitle" type="text" placeholder="Мысалы: Су өшіру кестесі" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="annBody">Мәтіні</label>
+            <textarea id="annBody" placeholder="Нақты уақыты мен себебін көрсетіңіз" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Хабарландыруды жариялау</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="margin: 0 0 12px; font-size: 1.2rem;">Қаржы есебіне жазба қосу</h2>
+        <form id="financeForm">
+          <div class="grid-2">
+            <div class="field">
+              <label for="finPeriod">Кезең (Ай)</label>
+              <input id="finPeriod" type="text" value="2026-11" required />
+            </div>
+            <div class="field">
+              <label id="finTypeLabel" for="finTypeTrigger">Түрі</label>
+              <div id="finTypeDropdown" class="custom-select"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="finCategory">Санаты</label>
+              <input id="finCategory" type="text" placeholder="Мысалы: Сантехника жөндеуі" required />
+            </div>
+            <div class="field">
+              <label for="finAmount">Сомасы (₸)</label>
+              <input id="finAmount" type="number" min="1" step="1" placeholder="45000" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label id="finPaymentMethodLabel" for="finPaymentMethodTrigger">Төлем түрі</label>
+            <div id="finPaymentMethodDropdown" class="custom-select"></div>
+          </div>
+
+          <div id="finMethodExtra" class="field sub-reveal"></div>
+
+          <div class="field">
+            <label for="finNote">Түсіндірме / Атқарылған жұмыс</label>
+            <input id="finNote" type="text" placeholder="Қысқаша мәлімет" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Есепке қосу</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="margin: 0 0 12px; font-size: 1.2rem;">Тұрғындар және төлем / қарыз мәртебесі</h2>
+        <div id="residentsPaymentList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin: 0 0 12px; font-size: 1.2rem;">Өтінімдерді өңдеу және шебер бекіту</h2>
+        <div id="manageTicketsList"></div>
+      </div>
+    </section>
+
+    <section id="tab-profile" class="app-tab view-anim hidden">
+      <div class="profile-hero-card">
+        <div class="profile-hero-top">
+          <div id="profAvatar" class="profile-avatar" aria-hidden="true">AU</div>
+          <div class="profile-identity">
+            <div class="profile-name-row">
+              <h2 id="profDisplayName" class="profile-name-title">Пайдаланушы</h2>
+              <span id="profRoleBadge" class="badge badge-blue">Тұрғын</span>
+            </div>
+            <div id="profDisplayAddress" class="profile-submeta">—</div>
+          </div>
+        </div>
+
+        <div class="profile-info-pills">
+          <span class="profile-pill"><span>Email:</span> <strong id="profEmailText">—</strong></span>
+          <span class="profile-pill"><span>Телефон:</span> <strong id="profPhoneText">—</strong></span>
+          <span class="profile-pill"><span>База:</span> <strong id="profDbModeText">Supabase</strong></span>
+        </div>
+      </div>
+
+      <div class="profile-stats-grid">
+        <div class="profile-mini-stat"><div class="label">Өтінімдерім</div><div id="profStatTickets" class="val" style="color: var(--primary);">0</div></div>
+        <div class="profile-mini-stat"><div class="label">Орындалғаны</div><div id="profStatDone" class="val" style="color: var(--ok-ink);">0</div></div>
+        <div class="profile-mini-stat"><div class="label">Қатысқан сауалнама</div><div id="profStatVotes" class="val" style="color: var(--warn-ink);">0</div></div>
+      </div>
+
+      <div class="card">
+        <div style="margin-bottom: 14px;">
+          <h3 style="margin: 0; font-size: 1.15rem;">Жеке деректерді өзгерту</h3>
+          <div style="font-size: 0.86rem; color: var(--muted);">Аты-жөні, пәтер, email, телефон нөмірі және PIN-кодты жаңарту</div>
+        </div>
+
+        <form id="profileForm">
+          <div class="grid-2">
+            <div class="field">
+              <label for="profName">Аты-жөні (кемінде 2 сөз)</label>
+              <div class="profile-input-wrap">
+                <svg class="profile-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M20 21a8 8 0 0 0-16 0" />
+                  <circle cx="12" cy="8" r="4" />
+                </svg>
+                <input id="profName" type="text" required />
+              </div>
+              <div id="profNameError" class="field-error hidden" role="alert"></div>
+            </div>
+
+            <div class="field">
+              <label for="profApt">Пәтер / Бөлім</label>
+              <div class="profile-input-wrap">
+                <svg class="profile-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+                </svg>
+                <input id="profApt" type="text" required />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="profEmail">Email пошта</label>
+              <input id="profEmail" type="email" required />
+              <div id="profEmailError" class="field-error hidden" role="alert"></div>
+            </div>
+
+            <div class="field">
+              <label for="profPhone">Телефон нөмірі</label>
+              <input id="profPhone" type="tel" required />
+              <div id="profPhoneError" class="field-error hidden" role="alert"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="profPin">Жаңа 4 таңбалы PIN-код (өзгертпесеңіз бос қалдырыңыз)</label>
+            <input id="profPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
+            <div id="profPinError" class="field-error hidden" role="alert"></div>
+          </div>
+
+          <div style="margin-top: 6px;">
+            <button type="submit" class="btn btn-primary">Профильді сақтау</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="margin-bottom: 12px;">
+          <h3 style="margin: 0; font-size: 1.15rem;">Резервтік көшірме (JSON)</h3>
+          <div style="font-size: 0.86rem; color: var(--muted);">Барлық деректерді JSON файлға сақтау немесе ортақ базаға қайта жүктеу</div>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <button type="button" id="exportJsonBtn" class="btn btn-secondary btn-sm">JSON экспорттау</button>
+          <label class="btn btn-secondary btn-sm" style="margin: 0; cursor: pointer;">
+            JSON импорттау
+            <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="margin-bottom: 12px;">
+          <h3 style="margin: 0; font-size: 1.15rem;">Көрініс және аккаунт</h3>
+          <div style="font-size: 0.86rem; color: var(--muted);">Мәтін өлшемін реттеу, жазбаларды тазарту немесе шығу</div>
+        </div>
+
+        <div class="field" style="margin-bottom: 16px;">
+          <label>Қаріп мөлшері</label>
+          <div class="font-scale-group" role="group" aria-label="Қаріп мөлшерін таңдау">
+            <button type="button" class="font-scale-option" data-scale="1"><span style="font-size: 0.95rem;">А</span><span class="scale-sub">Қалыпты</span></button>
+            <button type="button" class="font-scale-option" data-scale="1.2"><span style="font-size: 1.15rem;">А</span><span class="scale-sub">Үлкен</span></button>
+            <button type="button" class="font-scale-option" data-scale="1.4"><span style="font-size: 1.35rem;">А</span><span class="scale-sub">Өте үлкен</span></button>
+          </div>
+        </div>
+
+        <div style="padding-top: 14px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap;">
+          <button type="button" id="clearRecordsBtn" class="btn btn-secondary">Деректерді тазарту</button>
+          <button type="button" id="logoutBtn" class="btn btn-ghost">Аккаунттан шығу</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="bottomNav" class="bottom-nav hidden" aria-label="Негізгі бөлімдер">
+    <div id="bottomNavInner" class="bottom-nav-inner"></div>
+  </nav>
+
+  <div id="floatingPortalLayer"></div>
+
+  <script>
+    const EMAILJS_CONFIG = {
+      publicKey: "Z4XYfmAFutTneUapo",
+      serviceId: "service_3hbdo0r",
+      templateId: "template_asub9he"
+    };
+
+    const SUPABASE_CONFIG = {
+      url: "https://lrvqoqwsknslvpoqlsfw.supabase.co",
+      anonKey: "sb_publishable_1CYazy43hT_AMG_tFUBqPQ_gTjZ9FYH"
+    };
+
+    const STORAGE_KEY = "ashyq_uy_clean_v32";
+    const FONT_KEY = "ashyq_uy_font_scale_v32";
+    const FLOW_STEPS = ["Жаңа", "Қаралуда", "Жұмыс істелуде", "Орындалды"];
+    const MANAGER_ACCESS_CODE = "2026";
+    const NOTE_MAX_LEN = 240;
+    const CODE_COOLDOWN_SEC = 60;
+    const CODE_TTL_MS = 5 * 60 * 1000;
+
+    const SPECIALIST_OPTIONS = [
+      { value: "Тағайындалмаған", label: "Тағайындалмаған" },
+      { value: "Сантехник", label: "Сантехник" },
+      { value: "Электрик", label: "Электрик" },
+      { value: "Тазалық тобы", label: "Тазалық тобы" },
+      { value: "Домофон / Есік шебері", label: "Домофон / Есік шебері" }
+    ];
+
+    const SUSPICIOUS_NAME_TOKENS = new Set([
+      "тест", "test", "admin", "админ", "user", "юзер", "fake", "фейк",
+      "мошенник", "алаяқ", "белгісіз", "аноним", "кемсіз", "әйтеуір",
+      "qwerty", "asdf", "zxcv", "aaa", "bbb", "ccc", "xxx", "yyy", "zzz",
+      "null", "none", "123", "1234", "000"
+    ]);
+
+    const MONTHS_KK = ["Қаң", "Ақп", "Нау", "Сәу", "Мам", "Мау", "Шіл", "Там", "Қыр", "Қаз", "Қар", "Жел"];
+
+    const CATEGORY_SUBCHOICES = {
+      "Су / Кәріз": [
+        "Ыстық/суық су жоқ немесе қысымы төмен",
+        "Құбырдан су ағып тұр",
+        "Кәріз бітелді немесе жағымсыз иіс шықты",
+        "Вентиль / есептегіш ақауы"
+      ],
+      "Жылу": [
+        "Пәтердегі батарея суық немесе әлсіз жылиды",
+        "Жылу құбырынан су тамшылап тұр",
+        "Подъезд / кіреберіс жылуы жоқ",
+        "Жылу торабын тексеру қажет"
+      ],
+      "Жарық / Электр": [
+        "Подъезд / баспалдақ шамы жанбайды",
+        "Электр қалқаны / автомат ажырап тұр",
+        "Аула шамдары сөніп тұр",
+        "Кіреберісте ұшқын немесе күйік иісі"
+      ],
+      "Тазалық / Аула": [
+        "Подъезд еденін / баспалдақты жуу қажет",
+        "Қоқыс алаңы толып кетті",
+        "Аула / орындық / көгал реттеу",
+        "Қар / мұз тазалау қажет"
+      ],
+      "Домофон / Есік": [
+        "Домофон дыбысы естілмейді немесе ашпайды",
+        "Кіреберіс есік жақсы жабылмайды",
+        "Доводчик істен шықты",
+        "Кілт / чип қосу қажет"
+      ],
+      "Басқа": [
+        "Лифт жұмысында ақау бар",
+        "Ортақ орынды жөндеу / реттеу",
+        "Басқарушыға сұрақ немесе ұсыныс"
+      ]
+    };
+
+    const REG_ROLE_OPTIONS = [
+      { value: "resident", label: "Тұрғын" },
+      { value: "manager", label: "Басқарушы" }
+    ];
+
+    const ANN_TYPE_OPTIONS = [
+      { value: "Шұғыл / Өшіру", label: "Шұғыл / Өшіру", hint: "Су, жарық, жылу немесе шұғыл ескерту" },
+      { value: "Жөндеу / Техникалық", label: "Жөндеу / Техникалық", hint: "Жоспарлы жөндеу және тексеру" },
+      { value: "Жиналыс", label: "Жиналыс", hint: "Тұрғындар жиналысы мен дауыс беру" },
+      { value: "Жалпы", label: "Жалпы", hint: "Үйдегі жаңалықтар мен ақпарат" }
+    ];
+
+    const FIN_TYPE_OPTIONS = [
+      { value: "income", label: "Кіріс (Жарна)", hint: "Тұрғындар жарнасы немесе түсім" },
+      { value: "expense", label: "Шығыс (Жұмыс / Төлем)", hint: "Жөндеу, материал немесе қызмет ақысы" }
+    ];
+
+    const TICKET_STATUS_OPTIONS = [
+      { value: "Жаңа", label: "Жаңа", hint: "Жаңа түскен өтінім" },
+      { value: "Қаралуда", label: "Қаралуда", hint: "Диспетчер / басқарушы тексеруде" },
+      { value: "Жұмыс істелуде", label: "Жұмыс істелуде", hint: "Шебер немесе маман жұмыс үстінде" },
+      { value: "Орындалды", label: "Орындалды", hint: "Жұмыс толық аяқталды" },
+      { value: "Жабылды", label: "Жабылды", hint: "Себебі көрсетіліп жабылған өтінім" }
+    ];
+
+    const TICKET_CATEGORY_OPTIONS = [
+      { value: "Су / Кәріз", hint: "Құбыр, ыстық/суық су, кәріз, вентиль" },
+      { value: "Жылу", hint: "Батарея, жылу құбыры, кіреберіс жылуы" },
+      { value: "Жарық / Электр", hint: "Подъезд шамы, электр қалқаны, аула жарығы" },
+      { value: "Тазалық / Аула", hint: "Тазалау, қоқыс алаңы, аула мен орындық" },
+      { value: "Домофон / Есік", hint: "Домофон, кіреберіс есік, доводчик, чип" },
+      { value: "Басқа", hint: "Лифт, ортақ орын, жалпы сұрақ/ұсыныс" }
+    ];
+
+    const TICKET_FILTER_CATEGORY_OPTIONS = [
+      { value: "all", label: "Барлық санат" },
+      ...TICKET_CATEGORY_OPTIONS.map((o) => ({ value: o.value, label: o.value }))
+    ];
+
+    const TICKET_FILTER_STATUS_OPTIONS = [
+      { value: "all", label: "Барлық өтінімдер" },
+      { value: "active", label: "Белсенді (Жаңа / Қаралуда / Жұмыста)" },
+      { value: "archive", label: "Аяқталған (Орындалды / Жабылды)" },
+      { value: "Жаңа", label: "Жаңа" },
+      { value: "Қаралуда", label: "Қаралуда" },
+      { value: "Жұмыс істелуде", label: "Жұмыс істелуде" },
+      { value: "Орындалды", label: "Орындалды" },
+      { value: "Жабылды", label: "Жабылды" }
+    ];
+
+    const PAY_CATEGORY_OPTIONS = [
+      { value: "Үйді күтіп-ұстау жарнасы", hint: "Күнделікті күтім және ортақ мүлік" },
+      { value: "Тазалық және аула күтімі", hint: "Подъезд, аула және қоқыс шығару" },
+      { value: "Мақсатты жөндеу қоры", hint: "Жүйелік жөндеу және жаңарту қоры" }
+    ];
+
+    const PAY_METHOD_OPTIONS = [
+      { value: "Kaspi QR / Аударым", hint: "Түбіртек немесе аударым нөмірі" },
+      { value: "Банк картасы", hint: "Карта / транзакция коды" },
+      { value: "Банктік аударым / IBAN", hint: "Шот-фактура / IBAN анықтамасы" },
+      { value: "Қолма-қол", hint: "Кіріс ордері / касса" }
+    ];
+
+    const PAYMENT_METHOD_FIELDS = {
+      "Kaspi QR / Аударым": { label: "Kaspi түбіртек немесе аударым нөмірі", placeholder: "Мысалы: KSP-884210" },
+      "Банк картасы": { label: "Төлем картасы / транзакция коды", placeholder: "Мысалы: **** 4519 / ID-3092" },
+      "Банктік аударым / IBAN": { label: "Шот-фактура / IBAN анықтама нөмірі", placeholder: "Мысалы: KZ-INV-2026-114" },
+      "Қолма-қол": { label: "Кіріс ордері / қабылдаушы белгісі", placeholder: "Мысалы: ПКО №18, кеңсе кассасы" }
+    };
+
+    const NAV_ICONS = {
+      home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>`,
+      tickets: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>`,
+      reports: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>`,
+      manage: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+      profile: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>`
+    };
+
+    const CLEAN_DB = { users: [], sessionUserId: null, buildings: {} };
+    const emailChallenges = {
+      login: { email: "", code: "", expiresAt: 0, cooldownUntil: 0 },
+      register: { email: "", code: "", expiresAt: 0, cooldownUntil: 0 }
+    };
+
+    let codeTickerTimer = null;
+    let emailjsReady = false;
+    let supabaseClient = null;
+    let supabaseReady = false;
+
+    function initSupabaseClient() {
+      if (
+        window.supabase &&
+        SUPABASE_CONFIG.url &&
+        !SUPABASE_CONFIG.url.startsWith("YOUR_") &&
+        SUPABASE_CONFIG.anonKey &&
+        !SUPABASE_CONFIG.anonKey.startsWith("YOUR_")
+      ) {
+        supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+        supabaseReady = true;
+      }
+    }
+
+    async function syncUserToCloud(userObj) {
+      if (!supabaseReady || !supabaseClient || !userObj) return;
+      const { error } = await supabaseClient.from("app_users").upsert({
+        id: userObj.id,
+        name: userObj.name,
+        phone: userObj.phone,
+        email: userObj.email,
+        pin: userObj.pin,
+        role: userObj.role,
+        building: userObj.building,
+        apartment: userObj.apartment
+      }, { onConflict: "id" });
+      if (error) console.error("Supabase app_users sync error:", error);
+    }
+
+    async function syncBuildingToCloud(buildingName, bData) {
+      if (!supabaseReady || !supabaseClient || !buildingName) return;
+      const cleanData = ensureBuildingData(buildingName);
+      const { error } = await supabaseClient.from("app_buildings").upsert({
+        name: buildingName,
+        polls: bData?.polls || cleanData.polls,
+        announcements: bData?.announcements || cleanData.announcements,
+        tickets: bData?.tickets || cleanData.tickets,
+        finances: bData?.finances || cleanData.finances,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "name" });
+      if (error) console.error("Supabase app_buildings sync error:", error);
+    }
+
+    async function loadCloudDbIntoMemory() {
+      if (!supabaseReady || !supabaseClient) return false;
+      const [usersRes, buildingsRes] = await Promise.all([
+        supabaseClient.from("app_users").select("*"),
+        supabaseClient.from("app_buildings").select("*")
+      ]);
+      if (usersRes.error || buildingsRes.error) {
+        console.error("Supabase load error:", usersRes.error || buildingsRes.error);
+        return false;
+      }
+
+      const cloudUsers = (usersRes.data || []).map((r) => ({
+        id: r.id,
+        name: r.name,
+        phone: r.phone,
+        email: r.email,
+        pin: r.pin,
+        role: r.role || "resident",
+        building: r.building,
+        apartment: r.apartment
+      }));
+
+      const cloudBuildings = {};
+      (buildingsRes.data || []).forEach((b) => {
+        cloudBuildings[b.name] = {
+          polls: Array.isArray(b.polls) ? b.polls : [],
+          announcements: Array.isArray(b.announcements) ? b.announcements : [],
+          tickets: Array.isArray(b.tickets) ? b.tickets : [],
+          finances: Array.isArray(b.finances) ? b.finances : []
+        };
+      });
+
+      if (cloudUsers.length > 0 || Object.keys(cloudBuildings).length > 0) {
+        db.users = cloudUsers;
+        db.buildings = cloudBuildings;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      }
+      return true;
+    }
+
+    function initEmailJsClient() {
+      if (!window.emailjs) return;
+      if (EMAILJS_CONFIG.publicKey && !EMAILJS_CONFIG.publicKey.startsWith("YOUR_")) {
+        window.emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
+        emailjsReady = true;
+      }
+    }
+
+    function isEmailJsConfigured() {
+      return (
+        emailjsReady &&
+        window.emailjs &&
+        EMAILJS_CONFIG.serviceId &&
+        !EMAILJS_CONFIG.serviceId.startsWith("YOUR_") &&
+        EMAILJS_CONFIG.templateId &&
+        !EMAILJS_CONFIG.templateId.startsWith("YOUR_")
+      );
+    }
+
+    function registerPwaSupport() {
+      try {
+        const manifestObj = {
+          name: "Ashyq Ui · Ашық Үй",
+          short_name: "Ашық Үй",
+          start_url: ".",
+          display: "standalone",
+          background_color: "#f1f5f9",
+          theme_color: "#1d4ed8",
+          lang: "kk"
+        };
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch {}
+    }
+
+    function mountBrandLogos() {
+      const tpl = document.getElementById("ashyqLogoTemplate");
+      if (!tpl) return;
+      [
+        { id: "splashLogoSlot", cls: "splash-logo-svg" },
+        { id: "headerLogoSlot", cls: "header-logo-svg" },
+        { id: "authLogoSlot", cls: "auth-logo-svg" },
+        { id: "regLogoSlot", cls: "reg-logo-svg" }
+      ].forEach(({ id, cls }) => {
+        const target = document.getElementById(id);
+        if (!target) return;
+        const clone = tpl.content.cloneNode(true);
+        const svg = clone.querySelector("svg");
+        if (svg) svg.classList.add(cls);
+        target.innerHTML = "";
+        target.appendChild(clone);
+      });
+    }
+
+    function loadDb() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(CLEAN_DB);
+        const parsed = JSON.parse(raw);
+        return {
+          users: Array.isArray(parsed.users) ? parsed.users : [],
+          sessionUserId: parsed.sessionUserId || null,
+          buildings: parsed.buildings && typeof parsed.buildings === "object" ? parsed.buildings : {}
+        };
+      } catch {
+        return structuredClone(CLEAN_DB);
+      }
+    }
+
+    let db = loadDb();
+    let activeTab = "home";
+    let regStep = 1;
+    let selectedRegRole = "resident";
+    let selectedAnnType = ANN_TYPE_OPTIONS[0].value;
+    let selectedFinType = FIN_TYPE_OPTIONS[0].value;
+    let selectedTicketCategory = TICKET_CATEGORY_OPTIONS[0].value;
+    let selectedFilterCategory = "all";
+    let selectedFilterStatus = "all";
+    let selectedQuickFilter = "all";
+    let selectedPayCategory = PAY_CATEGORY_OPTIONS[0].value;
+    let selectedPayMethod = PAY_METHOD_OPTIONS[0].value;
+    let selectedFinPaymentMethod = PAY_METHOD_OPTIONS[0].value;
+    let manageDraftStatuses = {};
+    let manageDraftSpecialists = {};
+    let openDropdownId = null;
+    let activeTriggerEl = null;
+    let selectedSubChoice = "";
+    let draftTicketPhotoData = null;
+    let lastReceipt = null;
+    let splashDismissed = false;
+    let failedPinAttempts = 0;
+    let loginLockUntil = 0;
+    let editingUrgentId = null;
+    let selectedReportPeriod = "2026-11";
+    let periodPickerOpen = false;
+    let calendarYear = 2026;
+    let calendarGridAnimKey = 0;
+
+    function generateSixDigitCode() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function validateEmailAddress(rawEmail) {
+      const email = String(rawEmail || "").trim().toLowerCase();
+      if (!email) return "Email поштаны енгізіңіз.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        return "Жарамды email адресін жазыңыз (мысалы: name@gmail.com).";
+      }
+      return null;
+    }
+
+    async function sendVerificationEmail(toEmail, code, recipientName) {
+      if (!isEmailJsConfigured()) {
+        return { mode: "demo", warning: "EmailJS кілттері тексерілуде — код экран хабарламасында көрсетілді." };
+      }
+      await window.emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
+        to_email: toEmail,
+        email: toEmail,
+        code: code,
+        to_name: recipientName || toEmail,
+        app_name: "Ashyq Ui · Ашық Үй"
+      });
+      return { mode: "emailjs" };
+    }
+
+    function updateCodeUiForFlow(flowKey) {
+      const state = emailChallenges[flowKey];
+      const btn = document.getElementById(flowKey === "login" ? "loginSendCodeBtn" : "regSendCodeBtn");
+      const statusEl = document.getElementById(flowKey === "login" ? "loginCodeStatus" : "regCodeStatus");
+      if (!btn || !statusEl) return;
+
+      const now = Date.now();
+      const leftSec = Math.max(0, Math.ceil((state.cooldownUntil - now) / 1000));
+      btn.disabled = leftSec > 0;
+      btn.textContent = leftSec > 0 ? `Қайта жіберу (${leftSec}с)` : (state.code ? "Қайта жіберу" : "Email код жіберу");
+
+      if (!state.code) statusEl.textContent = "Код жіберілмеген";
+      else if (now > state.expiresAt) statusEl.textContent = "Код мерзімі өтті";
+      else statusEl.textContent = `${state.email} поштасына жіберілді`;
+    }
+
+    function ensureCodeTicker() {
+      if (codeTickerTimer) return;
+      codeTickerTimer = setInterval(() => {
+        updateCodeUiForFlow("login");
+        updateCodeUiForFlow("register");
+      }, 1000);
+    }
+
+    async function handleSendEmailCode(flowKey, emailInputId, emailErrId, codeInputId, codeErrId, nameInputId) {
+      const rawEmail = document.getElementById(emailInputId).value;
+      const emailErr = validateEmailAddress(rawEmail);
+      setFieldError(emailInputId, emailErrId, emailErr);
+      if (emailErr) return showToast(emailErr);
+
+      const state = emailChallenges[flowKey];
+      const now = Date.now();
+      if (now < state.cooldownUntil) {
+        return showToast(`Email кодты ${Math.ceil((state.cooldownUntil - now) / 1000)} секундтан соң қайта жіберуге болады.`);
+      }
+
+      const cleanEmail = rawEmail.trim().toLowerCase();
+      const recipientName = nameInputId ? (document.getElementById(nameInputId)?.value || "").trim() : cleanEmail;
+      const code = generateSixDigitCode();
+      const sendBtn = document.getElementById(flowKey === "login" ? "loginSendCodeBtn" : "regSendCodeBtn");
+      if (sendBtn) sendBtn.disabled = true;
+
+      try {
+        const result = await sendVerificationEmail(cleanEmail, code, recipientName);
+        state.email = cleanEmail;
+        state.code = code;
+        state.expiresAt = now + CODE_TTL_MS;
+        state.cooldownUntil = now + CODE_COOLDOWN_SEC * 1000;
+        setFieldError(codeInputId, codeErrId, null);
+        document.getElementById(codeInputId)?.focus();
+        if (result.mode === "emailjs") showToast(`Растау коды ${cleanEmail} поштасына жіберілді.`);
+        else showToast(`${result.warning} Код: ${code}`);
+      } catch {
+        showToast("Email жіберу кезінде қате шықты. EmailJS баптауларын тексеріңіз.");
+      } finally {
+        updateCodeUiForFlow(flowKey);
+      }
+    }
+
+    function verifyEmailCode(flowKey, currentEmailRaw, enteredCodeRaw, codeInputId, codeErrId) {
+      const state = emailChallenges[flowKey];
+      const code = String(enteredCodeRaw || "").trim();
+      const cleanEmail = String(currentEmailRaw || "").trim().toLowerCase();
+      let msg = null;
+      if (!state.code || state.email !== cleanEmail) msg = "Алдымен осы email поштаға растау кодын жіберіңіз.";
+      else if (Date.now() > state.expiresAt) msg = "Кодтың мерзімі өтті. Жаңа код жіберіңіз.";
+      else if (!/^\d{6}$/.test(code)) msg = "6 таңбалы email кодын енгізіңіз.";
+      else if (code !== state.code) msg = "Email растау коды қате.";
+      setFieldError(codeInputId, codeErrId, msg);
+      return msg;
+    }
+
+    function openPhotoLightbox(src, titleText) {
+      const box = document.getElementById("photoLightbox");
+      const img = document.getElementById("lightboxImg");
+      const title = document.getElementById("lightboxTitle");
+      if (!box || !img || !src) return;
+      img.src = src;
+      if (title && titleText) title.textContent = titleText;
+      box.classList.remove("hidden");
+    }
+
+    function closePhotoLightbox() {
+      const box = document.getElementById("photoLightbox");
+      const img = document.getElementById("lightboxImg");
+      if (!box) return;
+      box.classList.add("hidden");
+      if (img) img.removeAttribute("src");
+    }
+
+    document.getElementById("closeLightboxBtn").addEventListener("click", closePhotoLightbox);
+    document.getElementById("photoLightbox").addEventListener("click", (e) => {
+      if (e.target.id === "photoLightbox") closePhotoLightbox();
+    });
+
+    function dismissSplashScreen() {
+      if (splashDismissed) return;
+      splashDismissed = true;
+      const splash = document.getElementById("splashScreen");
+      if (!splash) return;
+      splash.classList.add("splash-hide");
+      setTimeout(() => splash.classList.add("hidden"), 220);
+    }
+
+    function runSplashScreen() {
+      const splash = document.getElementById("splashScreen");
+      if (!splash) return;
+      splash.addEventListener("click", dismissSplashScreen);
+      setTimeout(dismissSplashScreen, 200);
+    }
+
+    function saveDb() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      const user = getCurrentUser();
+      if (user) {
+        syncUserToCloud(user);
+        if (user.building) syncBuildingToCloud(user.building, ensureBuildingData(user.building));
+      }
+    }
+
+    function showToast(message) {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = message;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.classList.add("toast-leaving");
+        setTimeout(() => el.remove(), 220);
+      }, 3600);
+    }
+
+    function nowStamp() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function validateRealFullName(rawName) {
+      const cleaned = String(rawName || "").trim().replace(/\s+/g, " ");
+      if (!cleaned) return "Аты-жөніңізді жазыңыз (кемінде 2 сөз).";
+      if (/\d/.test(cleaned)) return "Аты-жөнінде сандар болмауы керек.";
+      if (!/^[А-Яа-яӘәІіҢңҒғҮүҰұҚқӨөҺһЁёA-Za-z\s-]+$/.test(cleaned)) return "Аты-жөнінде тек әріптер мен дефис қолданылуы керек.";
+      const parts = cleaned.split(" ").filter(Boolean);
+      if (parts.length < 2) return "Тек бір сөз немесе кездейсоқ ат қабылданбайды. Аты мен тегін толық жазыңыз.";
+      for (const word of parts) {
+        const core = word.replace(/-/g, "");
+        if (core.length < 2) return "Әр сөз кемінде 2 әріптен тұруы керек.";
+        const lower = core.toLowerCase();
+        if (SUSPICIOUS_NAME_TOKENS.has(lower)) return `«${word}» сияқты сөз қабылданбайды. Нақты аты-жөніңізді жазыңыз.`;
+        if (/^(.)\1{2,}$/.test(lower)) return "Қайталанатын әріптерден тұратын ат қабылданбайды.";
+      }
+      return null;
+    }
+
+    function extractKzPhoneDigits(rawPhone) {
+      let digits = String(rawPhone || "").replace(/\D/g, "");
+      if (digits.startsWith("8")) digits = "7" + digits.slice(1);
+      return digits;
+    }
+
+    function validateKzPhone(rawPhone) {
+      const digits = extractKzPhoneDigits(rawPhone);
+      if (!digits) return "Телефон нөмірін енгізіңіз.";
+      if (digits.length !== 11 || !digits.startsWith("7")) return "Телефон нөмірі толық 11 цифрдан тұруы керек: +7 (7XX) XXX-XX-XX.";
+      if (/^7(\d)\1{9}$/.test(digits)) return "Бірдей сандардан тұратын нөмір қабылданбайды.";
+      return null;
+    }
+
+    function setFieldError(inputId, errorId, message) {
+      const input = document.getElementById(inputId);
+      const errEl = document.getElementById(errorId);
+      if (message) {
+        if (input) input.classList.add("input-error");
+        if (errEl) { errEl.textContent = message; errEl.classList.remove("hidden"); }
+      } else {
+        if (input) input.classList.remove("input-error");
+        if (errEl) { errEl.textContent = ""; errEl.classList.add("hidden"); }
+      }
+    }
+
+    function formatKzPhoneInput(inputEl) {
+      let digits = inputEl.value.replace(/\D/g, "");
+      if (!digits) { inputEl.value = ""; return; }
+      if (digits.startsWith("8")) digits = "7" + digits.slice(1);
+      else if (!digits.startsWith("7")) digits = "7" + digits;
+      digits = digits.slice(0, 11);
+      let out = "+7";
+      if (digits.length > 1) out += " (" + digits.slice(1, 4);
+      if (digits.length >= 4) out += ")";
+      if (digits.length > 4) out += " " + digits.slice(4, 7);
+      if (digits.length > 7) out += "-" + digits.slice(7, 9);
+      if (digits.length > 9) out += "-" + digits.slice(9, 11);
+      inputEl.value = out;
+    }
+
+    function attachPhoneMask(inputId, errorId) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.addEventListener("input", () => { formatKzPhoneInput(el); if (errorId) setFieldError(inputId, errorId, null); });
+    }
+
+    function attachSecretTogglers() {
+      document.querySelectorAll("[data-toggle-secret]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const input = document.getElementById(btn.dataset.toggleSecret);
+          if (input) input.type = input.type === "password" ? "text" : "password";
+        });
+      });
+    }
+
+    function validateStep1Fields() {
+      const nameVal = document.getElementById("regName").value;
+      const phoneVal = document.getElementById("regPhone").value;
+      const emailVal = document.getElementById("regEmail").value;
+      const buildingVal = document.getElementById("regBuilding").value.trim();
+      const aptVal = document.getElementById("regApt").value.trim();
+
+      const nameErr = validateRealFullName(nameVal);
+      const phoneErr = validateKzPhone(phoneVal);
+      const emailErr = validateEmailAddress(emailVal);
+      const buildingErr = buildingVal.length < 3 ? "Үй немесе тұрғын кешен мекенжайын нақты жазыңыз." : null;
+      const aptErr = aptVal.length < 1 ? "Пәтер нөмірін жазыңыз." : null;
+
+      setFieldError("regName", "regNameError", nameErr);
+      setFieldError("regPhone", "regPhoneError", phoneErr);
+      setFieldError("regEmail", "regEmailError", emailErr);
+      setFieldError("regBuilding", "regBuildingError", buildingErr);
+      setFieldError("regApt", "regAptError", aptErr);
+
+      const firstErr = nameErr || phoneErr || emailErr || buildingErr || aptErr;
+      if (firstErr) { showToast(firstErr); return false; }
+      return true;
+    }
+
+    function setRegisterStep(step) {
+      regStep = step === 2 ? 2 : 1;
+      const p1 = document.getElementById("regStep1Panel");
+      const p2 = document.getElementById("regStep2Panel");
+      const pill1 = document.getElementById("regStepPill1");
+      const pill2 = document.getElementById("regStepPill2");
+      if (regStep === 1) {
+        p1.classList.remove("hidden"); p2.classList.add("hidden");
+        pill1.className = "reg-step-pill active"; pill2.className = "reg-step-pill";
+      } else {
+        p1.classList.add("hidden"); p2.classList.remove("hidden");
+        pill1.className = "reg-step-pill done"; pill2.className = "reg-step-pill active";
+        updateCodeUiForFlow("register");
+        renderAllAnimatedDropdowns();
+        syncRegisterPanels();
+      }
+    }
+
+    function setFontScale(scale) {
+      const num = Number(scale) || 1;
+      document.documentElement.style.setProperty("--font-scale", String(num));
+      localStorage.setItem(FONT_KEY, String(num));
+      document.querySelectorAll(".font-scale-option").forEach((btn) => btn.classList.toggle("active", Number(btn.dataset.scale) === num));
+    }
+
+    function clearPortalLayer() {
+      const portal = document.getElementById("floatingPortalLayer");
+      if (portal) portal.innerHTML = "";
+      activeTriggerEl = null;
+    }
+
+    function closeAllPopovers() {
+      openDropdownId = null;
+      periodPickerOpen = false;
+      clearPortalLayer();
+    }
+
+    function positionPortalPopover(popoverEl, triggerEl, preferredWidth) {
+      if (!popoverEl || !triggerEl || !document.body.contains(triggerEl)) return;
+      const rect = triggerEl.getBoundingClientRect();
+      const scrollX = window.scrollX || window.pageXOffset || 0;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const vh = window.innerHeight;
+      const sideMargin = 12;
+      const topbarEl = document.querySelector(".topbar");
+      const topbarHeight = topbarEl ? topbarEl.getBoundingClientRect().height : 58;
+      const minTopDoc = scrollY + topbarHeight + 12;
+      const bottomNavEl = document.getElementById("bottomNav");
+      const bottomNavReserve = bottomNavEl && !bottomNavEl.classList.contains("hidden") ? Math.max(88, bottomNavEl.getBoundingClientRect().height + 18) : 16;
+      const maxAvailWidth = Math.max(180, vw - sideMargin * 2);
+      const width = preferredWidth ? Math.min(preferredWidth, maxAvailWidth) : Math.min(Math.max(rect.width, 210), maxAvailWidth);
+      let left = Math.min(Math.max(scrollX + rect.left, scrollX + sideMargin), scrollX + vw - width - sideMargin);
+
+      popoverEl.style.width = `${Math.round(width)}px`;
+      popoverEl.style.left = `${Math.round(left)}px`;
+
+      const spaceBelow = vh - rect.bottom - bottomNavReserve;
+      const spaceAbove = rect.top - (topbarHeight + 12);
+      const naturalH = popoverEl.scrollHeight || 240;
+      if (spaceBelow >= Math.min(naturalH, 165) || spaceBelow >= spaceAbove) {
+        const maxH = Math.max(120, Math.min(265, spaceBelow));
+        popoverEl.style.maxHeight = `${Math.round(maxH)}px`;
+        popoverEl.style.top = `${Math.round(Math.max(minTopDoc, scrollY + rect.bottom + 6))}px`;
+      } else {
+        const maxH = Math.max(120, Math.min(265, spaceAbove));
+        popoverEl.style.maxHeight = `${Math.round(maxH)}px`;
+        popoverEl.style.top = `${Math.round(Math.max(minTopDoc, scrollY + rect.top - Math.min(naturalH, maxH) - 6))}px`;
+      }
+    }
+
+    function renderPortalDropdownMenu({ triggerEl, labelledById, options, currentValue, onSelect }) {
+      const portal = document.getElementById("floatingPortalLayer");
+      if (!portal || !triggerEl) return;
+      activeTriggerEl = triggerEl;
+      portal.innerHTML = `
+        <div class="custom-select-menu" role="listbox" ${labelledById ? `aria-labelledby="${labelledById}"` : ""}>
+          ${options.map((opt) => {
+            const active = opt.value === currentValue;
+            return `<button type="button" role="option" aria-selected="${active}" class="custom-option ${active ? "selected" : ""}" data-opt-val="${opt.value}">
+              <span><span>${opt.label || opt.value}</span>${opt.hint ? `<span class="custom-option-sub">${opt.hint}</span>` : ""}</span>
+              <svg class="custom-option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+            </button>`;
+          }).join("")}
+        </div>
+      `;
+      const menuEl = portal.querySelector(".custom-select-menu");
+      positionPortalPopover(menuEl, triggerEl);
+      menuEl.querySelectorAll("[data-opt-val]").forEach((btn) => {
+        btn.addEventListener("click", (e) => { e.stopPropagation(); const val = btn.dataset.optVal; closeAllPopovers(); onSelect(val); });
+      });
+    }
+
+    function handleViewportResize() {
+      if (!activeTriggerEl) return;
+      const floatingEl = document.getElementById("floatingPortalLayer")?.firstElementChild;
+      if (floatingEl) positionPortalPopover(floatingEl, activeTriggerEl, floatingEl.classList.contains("period-popover") ? 290 : null);
+    }
+
+    window.addEventListener("scroll", (e) => {
+      if (!openDropdownId && !periodPickerOpen) return;
+      if (e.target && e.target.closest && e.target.closest("#floatingPortalLayer")) return;
+      closeAllPopovers();
+      renderAllAnimatedDropdowns();
+      const user = getCurrentUser();
+      if (user) {
+        const bData = ensureBuildingData(user.building);
+        renderPeriodPicker(bData);
+        if (user.role === "manager" && activeTab === "manage") renderManage(bData);
+      }
+    }, { capture: true, passive: true });
+
+    function clearManagerCodeError() { setFieldError("regManagerCode", "managerCodeError", null); }
+    function showManagerCodeError(msg) { setFieldError("regManagerCode", "managerCodeError", msg); }
+    function syncRegisterPanels() { document.getElementById("managerCodeField").classList.toggle("hidden", selectedRegRole !== "manager"); clearManagerCodeError(); }
+
+    function renderAnimatedDropdown({ containerId, triggerId, labelledById, options, currentValue, onSelect }) {
+      const root = document.getElementById(containerId);
+      if (!root) return;
+      const isOpen = openDropdownId === containerId;
+      root.classList.toggle("open", isOpen);
+      const currentObj = options.find((o) => o.value === currentValue) || options[0];
+      root.innerHTML = `<button type="button" id="${triggerId}" class="custom-select-trigger" aria-expanded="${isOpen}" aria-haspopup="listbox">
+        <span>${currentObj ? (currentObj.label || currentObj.value) : ""}</span>
+        <svg class="custom-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>`;
+      const triggerEl = document.getElementById(triggerId);
+      if (isOpen && triggerEl) renderPortalDropdownMenu({ triggerEl, labelledById, options, currentValue, onSelect });
+      triggerEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const nextOpen = openDropdownId !== containerId;
+        closeAllPopovers();
+        if (nextOpen) openDropdownId = containerId;
+        renderAllAnimatedDropdowns();
+        const user = getCurrentUser();
+        if (user) {
+          const bData = ensureBuildingData(user.building);
+          renderPeriodPicker(bData);
+          if (user.role === "manager" && activeTab === "manage") renderManage(bData);
+        }
+      });
+    }
+
+    function renderAllAnimatedDropdowns() {
+      renderAnimatedDropdown({ containerId: "regRoleDropdown", triggerId: "regRoleTrigger", labelledById: "regRoleLabel", options: REG_ROLE_OPTIONS, currentValue: selectedRegRole, onSelect: (v) => { selectedRegRole = v; renderAllAnimatedDropdowns(); syncRegisterPanels(); } });
+      renderAnimatedDropdown({ containerId: "annTypeDropdown", triggerId: "annTypeTrigger", labelledById: "annTypeLabel", options: ANN_TYPE_OPTIONS, currentValue: selectedAnnType, onSelect: (v) => { selectedAnnType = v; renderAllAnimatedDropdowns(); } });
+      renderAnimatedDropdown({ containerId: "finTypeDropdown", triggerId: "finTypeTrigger", labelledById: "finTypeLabel", options: FIN_TYPE_OPTIONS, currentValue: selectedFinType, onSelect: (v) => { selectedFinType = v; renderAllAnimatedDropdowns(); } });
+      renderAnimatedDropdown({ containerId: "ticketCategoryDropdown", triggerId: "ticketCategoryTrigger", labelledById: "ticketCategoryLabel", options: TICKET_CATEGORY_OPTIONS, currentValue: selectedTicketCategory, onSelect: (v) => { selectedTicketCategory = v; renderAllAnimatedDropdowns(); renderTicketSubChoices(selectedTicketCategory); } });
+      renderAnimatedDropdown({ containerId: "ticketCategoryFilterDropdown", triggerId: "ticketCategoryFilterTrigger", labelledById: "ticketCategoryFilterLabel", options: TICKET_FILTER_CATEGORY_OPTIONS, currentValue: selectedFilterCategory, onSelect: (v) => { selectedFilterCategory = v; renderAllAnimatedDropdowns(); const u = getCurrentUser(); if (u) renderTickets(ensureBuildingData(u.building), u); } });
+      renderAnimatedDropdown({ containerId: "ticketStatusFilterDropdown", triggerId: "ticketStatusFilterTrigger", labelledById: "ticketStatusFilterLabel", options: TICKET_FILTER_STATUS_OPTIONS, currentValue: selectedFilterStatus, onSelect: (v) => { selectedFilterStatus = v; renderAllAnimatedDropdowns(); const u = getCurrentUser(); if (u) renderTickets(ensureBuildingData(u.building), u); } });
+      renderAnimatedDropdown({ containerId: "payCategoryDropdown", triggerId: "payCategoryTrigger", labelledById: "payCategoryLabel", options: PAY_CATEGORY_OPTIONS, currentValue: selectedPayCategory, onSelect: (v) => { selectedPayCategory = v; renderAllAnimatedDropdowns(); } });
+      renderAnimatedDropdown({ containerId: "payMethodDropdown", triggerId: "payMethodTrigger", labelledById: "payMethodLabel", options: PAY_METHOD_OPTIONS, currentValue: selectedPayMethod, onSelect: (v) => { selectedPayMethod = v; renderAllAnimatedDropdowns(); renderPaymentMethodExtra("payMethodExtra", selectedPayMethod, "payRefInput"); } });
+      renderAnimatedDropdown({ containerId: "finPaymentMethodDropdown", triggerId: "finPaymentMethodTrigger", labelledById: "finPaymentMethodLabel", options: PAY_METHOD_OPTIONS, currentValue: selectedFinPaymentMethod, onSelect: (v) => { selectedFinPaymentMethod = v; renderAllAnimatedDropdowns(); renderPaymentMethodExtra("finMethodExtra", selectedFinPaymentMethod, "finRefInput"); } });
+    }
+
+    function renderPeriodPicker(bData) {
+      const wrap = document.getElementById("periodPickerWrap");
+      if (!wrap) return;
+      const existingPeriods = new Set(bData.finances.map((f) => f.period));
+      if (!selectedReportPeriod) selectedReportPeriod = Array.from(existingPeriods).sort().reverse()[0] || "2026-11";
+      const yrStr = selectedReportPeriod.split("-")[0];
+      if (!calendarYear && yrStr) calendarYear = Number(yrStr) || 2026;
+      wrap.classList.toggle("open", periodPickerOpen);
+      wrap.innerHTML = `<button type="button" id="periodTriggerBtn" class="period-trigger" aria-expanded="${periodPickerOpen}" aria-haspopup="dialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>${selectedReportPeriod}</span>
+        <svg class="period-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>`;
+      const triggerEl = document.getElementById("periodTriggerBtn");
+      if (periodPickerOpen && triggerEl) {
+        const portal = document.getElementById("floatingPortalLayer");
+        activeTriggerEl = triggerEl;
+        portal.innerHTML = `<div class="period-popover" role="dialog" aria-label="Есеп айын таңдау күнтізбесі">
+          <div class="period-year-bar">
+            <button type="button" id="calPrevYearBtn" class="period-year-btn" title="Алдыңғы жыл">‹</button>
+            <span class="period-year-title">${calendarYear} ж.</span>
+            <button type="button" id="calNextYearBtn" class="period-year-btn" title="Келесі жыл">›</button>
+          </div>
+          <div id="calMonthsGrid_${calendarGridAnimKey}" class="period-months-grid grid-anim">
+            ${MONTHS_KK.map((mName, idx) => {
+              const periodCode = `${calendarYear}-${String(idx + 1).padStart(2, "0")}`;
+              return `<button type="button" class="period-month-btn ${selectedReportPeriod === periodCode ? "selected" : ""} ${existingPeriods.has(periodCode) ? "has-data" : ""}" data-period-val="${periodCode}">${mName}</button>`;
+            }).join("")}
+          </div>
+          <div class="period-legend"><span class="period-dot-sample"><i></i>Есеп жазбасы бар ай</span><span>${selectedReportPeriod}</span></div>
+        </div>`;
+        positionPortalPopover(portal.querySelector(".period-popover"), triggerEl, 290);
+        document.getElementById("calPrevYearBtn").addEventListener("click", (e) => { e.stopPropagation(); calendarYear -= 1; calendarGridAnimKey += 1; renderPeriodPicker(bData); });
+        document.getElementById("calNextYearBtn").addEventListener("click", (e) => { e.stopPropagation(); calendarYear += 1; calendarGridAnimKey += 1; renderPeriodPicker(bData); });
+        portal.querySelectorAll("[data-period-val]").forEach((btn) => {
+          btn.addEventListener("click", (e) => { e.stopPropagation(); selectedReportPeriod = btn.dataset.periodVal; closeAllPopovers(); renderReports(bData); });
+        });
+      }
+      triggerEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const nextOpen = !periodPickerOpen;
+        closeAllPopovers();
+        if (nextOpen) { calendarYear = Number((selectedReportPeriod || "2026-11").split("-")[0]) || 2026; calendarGridAnimKey += 1; periodPickerOpen = true; }
+        renderAllAnimatedDropdowns();
+        renderPeriodPicker(bData);
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (openDropdownId || periodPickerOpen) {
+        if (!e.target.closest(".custom-select") && !e.target.closest(".period-picker-wrap") && !e.target.closest("#floatingPortalLayer")) {
+          closeAllPopovers(); renderAllAnimatedDropdowns();
+          const user = getCurrentUser();
+          if (user) { const bData = ensureBuildingData(user.building); renderPeriodPicker(bData); if (user.role === "manager" && activeTab === "manage") renderManage(bData); }
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closePhotoLightbox();
+        if (openDropdownId || periodPickerOpen) {
+          closeAllPopovers(); renderAllAnimatedDropdowns();
+          const user = getCurrentUser();
+          if (user) { const bData = ensureBuildingData(user.building); renderPeriodPicker(bData); if (user.role === "manager" && activeTab === "manage") renderManage(bData); }
+        }
+      }
+    });
+
+    window.addEventListener("resize", handleViewportResize, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", handleViewportResize, { passive: true });
+
+    function applySubChoiceToTextarea(newChoice, previousChoice) {
+      const descEl = document.getElementById("ticketDesc");
+      const current = descEl.value;
+      if (!current.trim()) { descEl.value = newChoice; return; }
+      if (previousChoice && current.startsWith(previousChoice)) {
+        const rest = current.slice(previousChoice.length).replace(/^\s*(—|-|:)\s*/, "");
+        descEl.value = rest ? `${newChoice} — ${rest}` : newChoice;
+        return;
+      }
+      const matchedExisting = Object.values(CATEGORY_SUBCHOICES).flat().find((c) => current.startsWith(c));
+      if (matchedExisting) {
+        const rest = current.slice(matchedExisting.length).replace(/^\s*(—|-|:)\s*/, "");
+        descEl.value = rest ? `${newChoice} — ${rest}` : newChoice;
+        return;
+      }
+      descEl.value = `${newChoice} — ${current.trim()}`;
+    }
+
+    function renderTicketSubChoices(category) {
+      const chipsWrap = document.getElementById("ticketSubChips");
+      selectedSubChoice = "";
+      chipsWrap.innerHTML = (CATEGORY_SUBCHOICES[category] || []).map((item) => `<button type="button" class="chip-btn" data-subchoice="${item}">${item}</button>`).join("");
+      chipsWrap.querySelectorAll(".chip-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const prev = selectedSubChoice;
+          selectedSubChoice = btn.dataset.subchoice;
+          chipsWrap.querySelectorAll(".chip-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          applySubChoiceToTextarea(selectedSubChoice, prev);
+          document.getElementById("ticketDesc").focus();
+        });
+      });
+    }
+
+    function renderPaymentMethodExtra(targetId, method, inputId) {
+      const box = document.getElementById(targetId);
+      if (!box) return;
+      const spec = PAYMENT_METHOD_FIELDS[method] || { label: "Төлем түбіртегі / түсіндірмесі", placeholder: "Нөмірін жазыңыз" };
+      box.innerHTML = `<label for="${inputId}">${spec.label}</label><input id="${inputId}" type="text" placeholder="${spec.placeholder}" />`;
+    }
+
+    function ensureBuildingData(buildingName) {
+      if (!db.buildings[buildingName]) db.buildings[buildingName] = { polls: [], announcements: [], tickets: [], finances: [] };
+      const b = db.buildings[buildingName];
+      if (!Array.isArray(b.polls)) b.polls = [];
+      if (!Array.isArray(b.announcements)) b.announcements = [];
+      if (!Array.isArray(b.tickets)) b.tickets = [];
+      if (!Array.isArray(b.finances)) b.finances = [];
+      b.announcements.forEach((a) => { if (!Array.isArray(a.readBy)) a.readBy = []; });
+      return b;
+    }
+
+    function getCurrentUser() { return db.users.find((u) => u.id === db.sessionUserId) || null; }
+    function statusBadgeClass(status) {
+      if (status === "Орындалды") return "badge-green";
+      if (status === "Жұмыс істелуде") return "badge-amber";
+      if (status === "Қаралуда") return "badge-blue";
+      if (status === "Жабылды") return "badge-red";
+      return "badge-gray";
+    }
+    function formatKzt(num) { return `${Number(num || 0).toLocaleString("ru-RU")} ₸`; }
+
+    function renderStepper(currentStatus) {
+      const idx = FLOW_STEPS.indexOf(currentStatus);
+      return `<div class="stepper" aria-label="Өтінім кезеңдері">${FLOW_STEPS.map((step, i) => {
+        let cls = "step-item";
+        if (idx > i || (currentStatus === "Орындалды" && i <= idx)) cls += " done";
+        if (currentStatus === step) cls += " current";
+        return `<div class="${cls}">${i + 1}. ${step}</div>`;
+      }).join("")}</div>`;
+    }
+
+    function renderBuildingSwitcher(user) {
+      const box = document.getElementById("buildingSwitcherBox");
+      if (!box) return;
+      const bNames = Object.keys(db.buildings || {});
+      if (!user || user.role !== "manager" || bNames.length <= 1) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+      box.classList.remove("hidden");
+      box.innerHTML = `<select id="managerBuildingSelect" aria-label="Басқарылатын үйді таңдау" style="width:100%;min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:0.84rem;font-weight:700;">
+        ${bNames.map((name) => `<option value="${name.replace(/"/g, "&quot;")}" ${name === user.building ? "selected" : ""}>${name}</option>`).join("")}
+      </select>`;
+      document.getElementById("managerBuildingSelect").addEventListener("change", (e) => {
+        user.building = e.target.value;
+        ensureBuildingData(user.building);
+        closeAllPopovers();
+        saveDb();
+        showToast(`Нысан ауыстырылды: ${user.building}`);
+        render();
+      });
+    }
+
+    function render() {
+      const user = getCurrentUser();
+      const authScreen = document.getElementById("authScreen");
+      const appScreen = document.getElementById("appScreen");
+      const bottomNav = document.getElementById("bottomNav");
+      const headerTitle = document.getElementById("headerTitle");
+      const headerMeta = document.getElementById("headerMeta");
+
+      if (!user) {
+        authScreen.classList.remove("hidden"); appScreen.classList.add("hidden"); bottomNav.classList.add("hidden");
+        document.getElementById("buildingSwitcherBox").classList.add("hidden");
+        headerTitle.textContent = "Ashyq Ui · Ашық Үй";
+        headerMeta.textContent = supabaseReady ? "Ортақ Supabase базасы қосулы" : "Кіру немесе тіркелу беті";
+        updateCodeUiForFlow("login"); updateCodeUiForFlow("register");
+        renderAllAnimatedDropdowns(); syncRegisterPanels();
+        return;
+      }
+
+      authScreen.classList.add("hidden"); appScreen.classList.remove("hidden"); bottomNav.classList.remove("hidden");
+      headerTitle.textContent = user.building;
+      headerMeta.textContent = `${user.name} · ${user.role === "manager" ? "Басқарушы" : "Тұрғын"} · ${user.apartment}`;
+      renderBuildingSwitcher(user);
+
+      const bData = ensureBuildingData(user.building);
+      const unreadCount = bData.announcements.filter((a) => !(a.readBy || []).includes(user.id)).length;
+      const navItems = [
+        { id: "home", label: "Басты", dot: unreadCount > 0 },
+        { id: "tickets", label: "Өтінімдер", dot: false },
+        { id: "reports", label: "Есептер", dot: false }
+      ];
+      if (user.role === "manager") navItems.push({ id: "manage", label: "Басқару", dot: false });
+      navItems.push({ id: "profile", label: "Профиль", dot: false });
+
+      if (!navItems.some((item) => item.id === activeTab)) activeTab = "home";
+      const navInner = document.getElementById("bottomNavInner");
+      navInner.innerHTML = navItems.map((item) => `<button type="button" class="nav-item ${activeTab === item.id ? "active" : ""}" data-tab="${item.id}">
+        ${item.dot ? `<span class="nav-dot" aria-label="Жаңа хабарландыру бар"></span>` : ""}
+        ${NAV_ICONS[item.id] || ""}<span>${item.label}</span>
+      </button>`).join("");
+
+      navInner.querySelectorAll(".nav-item").forEach((btn) => {
+        btn.addEventListener("click", () => { activeTab = btn.dataset.tab; closeAllPopovers(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+      });
+
+      document.querySelectorAll(".app-tab").forEach((sec) => sec.classList.toggle("hidden", sec.id !== `tab-${activeTab}`));
+      renderAllAnimatedDropdowns();
+      renderHome(bData, user);
+      renderTickets(bData, user);
+      renderReports(bData, user);
+      if (user.role === "manager") renderManage(bData);
+      renderProfile(user);
+    }
+
+    function renderPolls(bData, user) {
+      const box = document.getElementById("pollsContainer");
+      if (!bData.polls.length) { box.innerHTML = `<p style="color: var(--muted); margin: 0;">Белсенді сауалнамалар әзірге жоқ.</p>`; return; }
+      box.innerHTML = bData.polls.map((p) => {
+        const isCustom = Array.isArray(p.customOptions) && p.customOptions.length > 0;
+        const options = isCustom
+          ? p.customOptions.map((opt) => ({ key: opt.id, label: opt.label, count: Number((p.votes && p.votes[opt.id]) || 0) }))
+          : [{ key: "yes", label: "Қолдаймын", count: p.votes.yes || 0 }, { key: "no", label: "Қарсымын", count: p.votes.no || 0 }, { key: "abstain", label: "Қалыс", count: p.votes.abstain || 0 }];
+        const total = options.reduce((acc, o) => acc + o.count, 0);
+        const pct = (v) => (total ? Math.round((v / total) * 100) : 0);
+        const myChoice = p.userVotes[user.id] || null;
+        const isClosed = Boolean(p.closed);
+        return `<div style="padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: var(--surface-soft); margin-bottom: 10px;">
+          <div class="row-between" style="margin-bottom: 10px; gap: 8px;"><div style="font-weight: 700;">${p.question}</div><span class="badge ${isClosed ? "badge-gray" : "badge-green"}">${isClosed ? "Аяқталды" : "Ашық"}</span></div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+            ${options.map((o) => `<button type="button" class="btn btn-sm ${myChoice === o.key ? "btn-primary" : "btn-secondary"}" data-poll-id="${p.id}" data-vote-key="${o.key}" ${isClosed ? 'disabled style="opacity:0.6;cursor:not-allowed;"' : ""}>${o.label} (${o.count})</button>`).join("")}
+            ${user.role === "manager" ? `<button type="button" class="btn btn-ghost btn-sm" data-toggle-poll-id="${p.id}">${isClosed ? "Қайта ашу" : "Дауыс беруді жабу"}</button>` : ""}
+          </div>
+          ${options.map((o) => `<div style="margin-bottom: 8px;"><div class="row-between" style="font-size: 0.85rem;"><span>${o.label}</span><strong>${pct(o.count)}% (${o.count})</strong></div><div class="poll-bar-track"><div class="poll-bar-fill" style="width: ${pct(o.count)}%;"></div></div></div>`).join("")}
+          <div style="font-size: 0.8rem; color: var(--muted);">Барлық дауыс саны: ${total}</div>
+        </div>`;
+      }).join("");
+
+      box.querySelectorAll("[data-poll-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const poll = bData.polls.find((item) => item.id === btn.dataset.pollId);
+          if (!poll || poll.closed) return;
+          const nextKey = btn.dataset.voteKey;
+          const prevKey = poll.userVotes[user.id];
+          if (prevKey && poll.votes[prevKey] > 0) poll.votes[prevKey] -= 1;
+          poll.userVotes[user.id] = nextKey;
+          poll.votes[nextKey] = (poll.votes[nextKey] || 0) + 1;
+          saveDb(); showToast("Дауысыңыз есепке алынды."); renderPolls(bData, user);
+        });
+      });
+
+      box.querySelectorAll("[data-toggle-poll-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const poll = bData.polls.find((item) => item.id === btn.dataset.togglePollId);
+          if (!poll) return;
+          poll.closed = !poll.closed;
+          saveDb(); showToast(poll.closed ? "Дауыс беру жабылды." : "Дауыс беру қайта ашылды."); renderPolls(bData, user);
+        });
+      });
+    }
+
+    function renderHome(bData, user) {
+      const urgentBox = document.getElementById("urgentBox");
+      const urgentItem = bData.announcements.find((a) => a.type.includes("Шұғыл"));
+      if (urgentItem) {
+        urgentBox.classList.remove("hidden");
+        const isEditingThis = editingUrgentId === urgentItem.id && user.role === "manager";
+        urgentBox.innerHTML = `<div class="row-between" style="margin-bottom: 6px;"><span class="badge badge-red">${urgentItem.type}</span><span style="font-size: 0.85rem; color: var(--muted);">${urgentItem.createdAt}</span></div>
+          <div style="font-weight: 700; font-size: 1.08rem; margin-bottom: 4px;">${urgentItem.title}</div>
+          <div>${urgentItem.body}</div>
+          ${user.role === "manager" ? `<div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="editUrgentBtn" class="btn btn-secondary btn-sm">${isEditingThis ? "Жабу" : "Реттеу / Өңдеу"}</button>
+            <button type="button" id="deleteUrgentBtn" class="btn btn-ghost btn-sm">Өшіру</button>
+          </div>${isEditingThis ? `<div class="urgent-editor-box sub-reveal">
+            <div class="field"><label for="urgentEditType">Хабарлама түрі</label><select id="urgentEditType">${ANN_TYPE_OPTIONS.map((o) => `<option value="${o.value}" ${o.value === urgentItem.type ? "selected" : ""}>${o.label}</option>`).join("")}</select></div>
+            <div class="field"><label for="urgentEditTitle">Тақырыбы</label><input id="urgentEditTitle" type="text" value="${urgentItem.title.replace(/"/g, "&quot;")}" /></div>
+            <div class="field"><label for="urgentEditBody">Мәтіні</label><textarea id="urgentEditBody">${urgentItem.body}</textarea></div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;"><button type="button" id="saveUrgentBtn" class="btn btn-primary btn-sm">Өзгерісті сақтау</button><button type="button" id="cancelUrgentEditBtn" class="btn btn-secondary btn-sm">Болдырмау</button></div>
+          </div>` : ""}` : ""}`;
+
+        if (user.role === "manager") {
+          document.getElementById("editUrgentBtn")?.addEventListener("click", () => { editingUrgentId = editingUrgentId === urgentItem.id ? null : urgentItem.id; renderHome(bData, user); });
+          document.getElementById("deleteUrgentBtn")?.addEventListener("click", () => { bData.announcements = bData.announcements.filter((a) => a.id !== urgentItem.id); if (editingUrgentId === urgentItem.id) editingUrgentId = null; saveDb(); showToast("Шұғыл хабарлама өшірілді."); render(); });
+          if (isEditingThis) {
+            document.getElementById("cancelUrgentEditBtn")?.addEventListener("click", () => { editingUrgentId = null; renderHome(bData, user); });
+            document.getElementById("saveUrgentBtn")?.addEventListener("click", () => {
+              const nextTitle = document.getElementById("urgentEditTitle").value.trim();
+              const nextBody = document.getElementById("urgentEditBody").value.trim();
+              if (!nextTitle || !nextBody) return showToast("Тақырыбы мен мәтінін толтырыңыз.");
+              urgentItem.type = document.getElementById("urgentEditType").value;
+              urgentItem.title = nextTitle; urgentItem.body = nextBody; editingUrgentId = null;
+              saveDb(); showToast("Шұғыл хабарлама жаңартылды."); render();
+            });
+          }
+        }
+      } else urgentBox.classList.add("hidden");
+
+      const scopedTickets = user.role === "manager" ? bData.tickets : bData.tickets.filter((t) => t.authorId === user.id);
+      document.getElementById("kpiActiveTickets").textContent = String(scopedTickets.filter((t) => ["Жаңа", "Қаралуда", "Жұмыс істелуде"].includes(t.status)).length);
+      document.getElementById("kpiDoneTickets").textContent = String(scopedTickets.filter((t) => t.status === "Орындалды").length);
+      const periods = Array.from(new Set(bData.finances.map((f) => f.period))).sort().reverse();
+      document.getElementById("kpiPeriod").textContent = periods[0] || "—";
+
+      const latestCard = document.getElementById("latestTicketCard");
+      if (scopedTickets.length > 0) {
+        const latest = scopedTickets[0];
+        const lastLog = latest.logs[latest.logs.length - 1];
+        latestCard.classList.remove("hidden");
+        latestCard.innerHTML = `<div class="row-between" style="margin-bottom: 6px;">
+          <div><span style="font-size: 0.85rem; font-weight: 700; color: var(--primary);">СОҢҒЫ ӨТІНІМ КҮЙІ</span><div style="font-weight: 700; font-size: 1.05rem;">${latest.id} · ${latest.category} (${latest.location})</div></div>
+          <span class="badge ${statusBadgeClass(latest.status)}">${latest.status}</span>
+        </div>
+        <div style="color: var(--muted); margin-bottom: 8px;">${lastLog ? lastLog.note : latest.description}</div>
+        <button type="button" id="openTicketsTabBtn" class="btn btn-secondary btn-sm">Барлық өтінімдер жинағына өту</button>`;
+        document.getElementById("openTicketsTabBtn").addEventListener("click", () => { activeTab = "tickets"; closeAllPopovers(); render(); });
+      } else latestCard.classList.add("hidden");
+
+      renderPolls(bData, user);
+      const unreadList = bData.announcements.filter((a) => !(a.readBy || []).includes(user.id));
+      const unreadBadge = document.getElementById("unreadAnnBadge");
+      if (unreadList.length > 0) { unreadBadge.textContent = `${unreadList.length} жаңа`; unreadBadge.classList.remove("hidden"); }
+      else unreadBadge.classList.add("hidden");
+
+      const annList = document.getElementById("announcementsList");
+      if (!bData.announcements.length) { annList.innerHTML = `<li>Хабарландырулар әзірге жоқ.</li>`; return; }
+      annList.innerHTML = bData.announcements.map((a) => {
+        const isRead = (a.readBy || []).includes(user.id);
+        return `<li><div class="row-between" style="margin-bottom: 4px;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><span class="badge ${a.type.includes("Шұғыл") ? "badge-red" : "badge-blue"}">${a.type}</span>${!isRead ? `<span class="badge badge-amber">Жаңа</span>` : `<span class="badge badge-gray">Оқылды</span>`}</div>
+          <span style="font-size: 0.85rem; color: var(--muted);">${a.createdAt}</span>
+        </div>
+        <div style="font-weight: 700;">${a.title}</div>
+        <div style="color: var(--muted); margin-top: 2px;">${a.body}</div>
+        <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+          ${!isRead ? `<button type="button" class="btn btn-secondary btn-sm" data-mark-read-ann="${a.id}">Оқылды деп белгілеу</button>` : ""}
+          ${user.role === "manager" ? `<button type="button" class="btn btn-ghost btn-sm" data-delete-ann="${a.id}">Жою</button>` : ""}
+        </div></li>`;
+      }).join("");
+
+      annList.querySelectorAll("[data-mark-read-ann]").forEach((btn) => btn.addEventListener("click", () => {
+        const ann = bData.announcements.find((item) => item.id === btn.dataset.markReadAnn);
+        if (!ann) return;
+        if (!Array.isArray(ann.readBy)) ann.readBy = [];
+        if (!ann.readBy.includes(user.id)) ann.readBy.push(user.id);
+        saveDb(); render();
+      }));
+
+      annList.querySelectorAll("[data-delete-ann]").forEach((btn) => btn.addEventListener("click", () => {
+        bData.announcements = bData.announcements.filter((item) => item.id !== btn.dataset.deleteAnn);
+        saveDb(); showToast("Хабарландыру жойылды."); render();
+      }));
+    }
+
+    function renderTickets(bData, user) {
+      const q = (document.getElementById("ticketSearch").value || "").trim().toLowerCase();
+      const container = document.getElementById("ticketsContainer");
+      document.querySelectorAll("[data-quick-filter]").forEach((btn) => btn.classList.toggle("active", btn.dataset.quickFilter === selectedQuickFilter));
+      const basePool = user.role === "manager" ? bData.tickets : bData.tickets.filter((t) => t.authorId === user.id);
+      document.getElementById("archiveCounts").innerHTML = `<span class="badge badge-blue">Барлығы: ${basePool.length}</span>
+        <span class="badge badge-amber">Белсенді: ${basePool.filter((t) => ["Жаңа", "Қаралуда", "Жұмыс істелуде"].includes(t.status)).length}</span>
+        <span class="badge badge-green">Аяқталған: ${basePool.filter((t) => ["Орындалды", "Жабылды"].includes(t.status)).length}</span>`;
+
+      const visible = basePool.filter((t) => {
+        if (selectedQuickFilter === "mine" && t.authorId !== user.id) return false;
+        if (selectedQuickFilter === "active" && !["Жаңа", "Қаралуда", "Жұмыс істелуде"].includes(t.status)) return false;
+        if (selectedQuickFilter === "archive" && !["Орындалды", "Жабылды"].includes(t.status)) return false;
+        if (selectedFilterCategory !== "all" && t.category !== selectedFilterCategory) return false;
+        if (selectedFilterStatus === "active" && !["Жаңа", "Қаралуда", "Жұмыс істелуде"].includes(t.status)) return false;
+        if (selectedFilterStatus === "archive" && !["Орындалды", "Жабылды"].includes(t.status)) return false;
+        if (selectedFilterStatus !== "all" && selectedFilterStatus !== "active" && selectedFilterStatus !== "archive" && t.status !== selectedFilterStatus) return false;
+        if (q && !`${t.id} өтініш ${t.category} ${t.location} ${t.description} ${t.status} ${t.specialist || ""}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (!visible.length) { container.innerHTML = `<div class="card">Таңдалған сүзгі бойынша өтінімдер табылған жоқ.</div>`; return; }
+
+      container.innerHTML = visible.map((t) => `<article class="card">
+        <div class="row-between" style="margin-bottom: 6px;">
+          <div><strong style="font-size: 1.05rem;">${t.id}</strong> · <span>${t.category}</span><div style="font-size: 0.875rem; color: var(--muted);">${t.location} · Тіркелді: ${t.createdAt}</div></div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            ${t.specialist && t.specialist !== "Тағайындалмаған" ? `<span class="badge badge-blue">Шебер: ${t.specialist}</span>` : ""}
+            ${t.rating ? `<span class="badge badge-gray">Баға: ${t.rating} ★</span>` : ""}
+            <span class="badge ${statusBadgeClass(t.status)}">${t.status}</span>
+          </div>
+        </div>
+        <p style="margin: 8px 0 10px;">${t.description}</p>
+        ${t.photoData ? `<img src="${t.photoData}" class="ticket-photo-preview" data-zoom-photo="1" data-ticket-id="${t.id}" title="Үлкейту үшін басыңыз" alt="${t.id} фотосуреті" />` : ""}
+        ${renderStepper(t.status)}
+        <div class="timeline"><div style="font-weight: 700; margin-bottom: 8px; font-size: 0.92rem;">Орындалу хронологиясы</div>${t.logs.map((l) => `<div class="timeline-row"><div><strong>${l.status}</strong> · <span style="color: var(--muted); font-size: 0.85rem;">${l.at}</span></div><div>${l.note}</div></div>`).join("")}</div>
+        ${user.role === "resident" && t.authorId === user.id && !["Орындалды", "Жабылды"].includes(t.status) ? `<div class="sub-choice-box" style="margin-top: 12px; margin-bottom: 0;">
+          <div class="sub-choice-label">Өтінімге қосымша түсініктеме немесе жаңа фото жіберу</div>
+          <div class="field" style="margin-bottom: 8px;"><input type="text" class="ticket-extra-note" data-ticket-id="${t.id}" placeholder="Мысалы: Кешке үйде боламын, 2-подъезд коды #1234" /></div>
+          <div class="row-between"><input type="file" accept="image/*" class="ticket-extra-photo" data-ticket-id="${t.id}" style="max-width: 260px;" /><button type="button" class="btn btn-secondary btn-sm ticket-send-update" data-ticket-id="${t.id}">Толықтыруды жіберу</button></div>
+        </div>` : ""}
+        ${user.role === "resident" && t.status === "Орындалды" ? `<div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;"><span style="font-size: 0.9rem; font-weight: 600;">Бағаңыз:</span>${[1,2,3,4,5].map((n) => `<button type="button" class="btn btn-sm ${t.rating === n ? "btn-primary" : "btn-secondary"}" data-rate-id="${t.id}" data-rate-val="${n}">${n} ★</button>`).join("")}</div>
+          <button type="button" class="btn btn-ghost btn-sm" data-reopen-id="${t.id}">Қайта қарауға жіберу</button>
+        </div>` : ""}
+      </article>`).join("");
+
+      container.querySelectorAll("[data-zoom-photo]").forEach((imgEl) => imgEl.addEventListener("click", () => openPhotoLightbox(imgEl.src, `${imgEl.dataset.ticketId} — фотосуреті`)));
+      container.querySelectorAll(".ticket-send-update").forEach((btn) => btn.addEventListener("click", () => {
+        const ticket = bData.tickets.find((item) => item.id === btn.dataset.ticketId);
+        if (!ticket) return;
+        const card = btn.closest("article");
+        const extraNote = (card?.querySelector(".ticket-extra-note")?.value || "").trim();
+        const file = card?.querySelector(".ticket-extra-photo")?.files?.[0] || null;
+        if (!extraNote && !file) return showToast("Түсініктеме жазыңыз немесе фотосурет таңдаңыз.");
+        const commitUpdate = (newPhotoUrl) => {
+          if (newPhotoUrl) ticket.photoData = newPhotoUrl;
+          ticket.logs.push({ status: ticket.status, note: extraNote ? `Тұрғын толықтырды: ${extraNote}${newPhotoUrl ? " (жаңа фото бекітілді)" : ""}` : "Тұрғын жаңа фотосурет бекітті", at: nowStamp() });
+          saveDb(); showToast(`${ticket.id} бойынша толықтыру қосылды.`); renderTickets(bData, user);
+        };
+        if (file) {
+          if (file.size > 2 * 1024 * 1024) return showToast("Сурет көлемі 2 МБ-тан аспауы керек.");
+          const reader = new FileReader();
+          reader.onload = () => commitUpdate(String(reader.result));
+          reader.readAsDataURL(file);
+        } else commitUpdate(null);
+      }));
+
+      container.querySelectorAll("[data-rate-id]").forEach((btn) => btn.addEventListener("click", () => {
+        const ticket = bData.tickets.find((item) => item.id === btn.dataset.rateId);
+        if (!ticket) return;
+        ticket.rating = Number(btn.dataset.rateVal);
+        saveDb(); showToast(`${ticket.id}-ге ${ticket.rating} баға қойылды.`); renderTickets(bData, user);
+      }));
+
+      container.querySelectorAll("[data-reopen-id]").forEach((btn) => btn.addEventListener("click", () => {
+        const ticket = bData.tickets.find((item) => item.id === btn.dataset.reopenId);
+        if (!ticket) return;
+        ticket.status = "Қаралуда";
+        ticket.logs.push({ status: "Қаралуда", note: "Тұрғын мәселе толық шешілмегенін хабарлап, қайта қарауға жіберді", at: nowStamp() });
+        saveDb(); showToast(`${ticket.id} қайта қарауға жіберілді.`); render();
+      }));
+    }
+
+    function renderReceiptPanel() {
+      const panel = document.getElementById("receiptPanel");
+      if (!panel) return;
+      if (!lastReceipt) { panel.classList.add("hidden"); panel.innerHTML = ""; return; }
+      panel.classList.remove("hidden");
+      panel.innerHTML = `<div class="row-between" style="margin-bottom: 8px;">
+        <div><span class="badge badge-green">ТӨЛЕМ ТҮБІРТЕГІ (ЧЕК)</span><div style="font-weight: 800; font-size: 1.05rem; margin-top: 4px;">№ ${lastReceipt.receiptNo}</div></div>
+        <div style="display: flex; gap: 6px;"><button type="button" id="printReceiptBtn" class="btn btn-secondary btn-sm">Басып шығару</button><button type="button" id="closeReceiptBtn" class="btn btn-ghost btn-sm">Жабу</button></div>
+      </div>
+      <div style="font-size: 0.92rem; line-height: 1.6;">
+        <div><strong>Үй:</strong> ${lastReceipt.building}</div>
+        <div><strong>Төлеуші:</strong> ${lastReceipt.payer} (${lastReceipt.apartment})</div>
+        <div><strong>Бағыты:</strong> ${lastReceipt.category}</div>
+        <div><strong>Төлем түрі:</strong> ${lastReceipt.paymentMethod}${lastReceipt.refCode ? ` (${lastReceipt.refCode})` : ""}</div>
+        <div><strong>Кезеңі:</strong> ${lastReceipt.period} · <strong>Уақыты:</strong> ${lastReceipt.createdAt}</div>
+        <div style="margin-top: 6px; font-size: 1.1rem;"><strong>Төленген сома:</strong> ${formatKzt(lastReceipt.amount)}</div>
+      </div>`;
+      document.getElementById("printReceiptBtn").addEventListener("click", () => window.print());
+      document.getElementById("closeReceiptBtn").addEventListener("click", () => { lastReceipt = null; renderReceiptPanel(); });
+    }
+
+    function renderFinanceChart(bData) {
+      const box = document.getElementById("financeChartBox");
+      if (!box) return;
+      const allPeriods = Array.from(new Set(bData.finances.map((f) => f.period))).sort().slice(-6);
+      if (!allPeriods.length) { box.innerHTML = `<div style="font-size: 0.88rem; color: var(--muted);">Салыстыру диаграммасы үшін есеп жазбалары әлі енгізілмеген.</div>`; return; }
+      const series = allPeriods.map((p) => {
+        const items = bData.finances.filter((f) => f.period === p);
+        return { period: p, inc: items.filter((i) => i.type === "income").reduce((s, i) => s + Number(i.amount), 0), exp: items.filter((i) => i.type === "expense").reduce((s, i) => s + Number(i.amount), 0) };
+      });
+      const maxVal = Math.max(...series.flatMap((s) => [s.inc, s.exp]), 1);
+      box.innerHTML = `<div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 4px;">Айлық кіріс пен шығысты салыстыру</div>
+        <div class="chart-bars">${series.map((s) => `<div class="chart-col"><div class="chart-pair"><div class="chart-bar inc" style="height: ${Math.round((s.inc / maxVal) * 96)}px;" title="Кіріс: ${formatKzt(s.inc)}"></div><div class="chart-bar exp" style="height: ${Math.round((s.exp / maxVal) * 96)}px;" title="Шығыс: ${formatKzt(s.exp)}"></div></div><div class="chart-period-label">${s.period}</div></div>`).join("")}</div>
+        <div class="chart-legend-row"><span class="chart-legend-item"><i class="chart-swatch" style="background:#16a34a;"></i>Кіріс</span><span class="chart-legend-item"><i class="chart-swatch" style="background:#dc2626;"></i>Шығыс</span></div>`;
+    }
+
+    function renderMyApartmentPaymentHistory(bData, user, period) {
+      const box = document.getElementById("myApartmentPaymentBox");
+      if (!box || !user) return;
+      if (user.role === "manager") { box.classList.add("hidden"); return; }
+      box.classList.remove("hidden");
+      const myPayments = bData.finances.filter((f) => f.type === "income" && (String(f.note || "").includes(user.name) || String(f.note || "").includes(user.apartment)));
+      const paidThisPeriod = myPayments.some((f) => f.period === period);
+      box.innerHTML = `<div class="row-between" style="margin-bottom: 6px;">
+        <div><span style="font-size: 0.82rem; font-weight: 800; color: var(--primary);">МЕНІҢ ПӘТЕРІМ · ${user.apartment}</span><div style="font-weight: 700; font-size: 1.05rem;">${period} кезеңі бойынша төлем күйі</div></div>
+        <span class="badge ${paidThisPeriod ? "badge-green" : "badge-red"}">${paidThisPeriod ? "Төленді" : "Берешек / Төленбеген"}</span>
+      </div>
+      <div style="font-size: 0.88rem; color: var(--muted);">Тіркелген төлем саны: <strong>${myPayments.length}</strong>${myPayments.length ? ` · Соңғысы: <strong>${myPayments[0].period}</strong> (${formatKzt(myPayments[0].amount)})` : ""}</div>`;
+    }
+
+    function renderReports(bData, user) {
+      const periods = Array.from(new Set(bData.finances.map((f) => f.period))).sort().reverse();
+      if (!selectedReportPeriod && periods.length) selectedReportPeriod = periods[0];
+      renderPeriodPicker(bData);
+      renderFinanceChart(bData);
+      renderReceiptPanel();
+      const chosen = selectedReportPeriod || periods[0] || "";
+      renderMyApartmentPaymentHistory(bData, user, chosen);
+
+      const rows = chosen ? bData.finances.filter((f) => f.period === chosen) : [];
+      const income = rows.filter((r) => r.type === "income").reduce((acc, r) => acc + Number(r.amount), 0);
+      const expense = rows.filter((r) => r.type === "expense").reduce((acc, r) => acc + Number(r.amount), 0);
+      document.getElementById("statIncome").textContent = formatKzt(income);
+      document.getElementById("statExpense").textContent = formatKzt(expense);
+      document.getElementById("statBalance").textContent = formatKzt(income - expense);
+
+      if (!rows.length) { document.getElementById("financeList").innerHTML = `<li>${chosen ? `${chosen} кезеңі бойынша` : "Бұл кезеңде"} есеп жазбалары әлі енгізілмеген.</li>`; return; }
+      document.getElementById("financeList").innerHTML = rows.map((r) => `<li><div class="row-between">
+        <div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 2px;"><span class="badge ${r.type === "income" ? "badge-green" : "badge-amber"}">${r.type === "income" ? "Кіріс" : "Шығыс"}</span><strong>${r.category}</strong><span class="badge badge-gray">${r.paymentMethod || "Көрсетілмеген"}</span></div><div style="font-size: 0.9rem; color: var(--muted);">${r.note}${r.refCode ? ` · Құжат/Код: ${r.refCode}` : ""}</div></div>
+        <div style="display: flex; align-items: center; gap: 8px;"><span style="font-weight: 700;">${r.type === "income" ? "+" : "-"}${formatKzt(r.amount)}</span>${user && user.role === "manager" ? `<button type="button" class="btn btn-ghost btn-sm" data-delete-fin="${r.id}">Жою</button>` : ""}</div>
+      </div></li>`).join("");
+
+      document.querySelectorAll("[data-delete-fin]").forEach((btn) => btn.addEventListener("click", () => {
+        bData.finances = bData.finances.filter((item) => item.id !== btn.dataset.deleteFin);
+        saveDb(); showToast("Қаржы жазбасы өшірілді."); render();
+      }));
+    }
+
+    function renderResidentsPaymentStatus(bData, user) {
+      const box = document.getElementById("residentsPaymentList");
+      if (!box) return;
+      const period = selectedReportPeriod || "2026-11";
+      const residents = db.users.filter((u) => u.role === "resident" && (!user || u.building === user.building));
+      if (!residents.length) { box.innerHTML = `<p style="color: var(--muted); margin: 0;">Тіркелген тұрғындар әзірге жоқ.</p>`; return; }
+
+      box.innerHTML = residents.map((res) => {
+        const paidInPeriod = bData.finances.some((f) => f.type === "income" && f.period === period && (String(f.note || "").includes(res.name) || String(f.note || "").includes(res.apartment)));
+        return `<div class="resident-row-card">
+          <div><strong>${res.apartment}</strong> · <span>${res.name}</span><div style="font-size: 0.84rem; color: var(--muted);">${res.email} · ${res.phone} · Кезең: ${period}</div></div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><span class="badge ${paidInPeriod ? "badge-green" : "badge-red"}">${paidInPeriod ? "Төленді" : "Берешек / Төленбеген"}</span>${!paidInPeriod ? `<button type="button" class="btn btn-secondary btn-sm" data-mark-paid-id="${res.id}">Төлемді белгілеу</button>` : ""}</div>
+        </div>`;
+      }).join("");
+
+      box.querySelectorAll("[data-mark-paid-id]").forEach((btn) => btn.addEventListener("click", () => {
+        const resUser = db.users.find((u) => u.id === btn.dataset.markPaidId);
+        if (!resUser) return;
+        bData.finances.unshift({ id: "f-" + Date.now(), period, type: "income", category: "Үйді күтіп-ұстау жарнасы", paymentMethod: "Қолма-қол", refCode: "MGR-" + String(Date.now()).slice(-4), amount: 6500, note: `${resUser.name} (${resUser.apartment}) төлемі` });
+        saveDb(); showToast(`${resUser.apartment} (${resUser.name}) төлемі тіркелді.`); render();
+      }));
+    }
+
+    function renderManage(bData) {
+      renderResidentsPaymentStatus(bData, getCurrentUser());
+      const box = document.getElementById("manageTicketsList");
+      if (!bData.tickets.length) { box.innerHTML = `<p style="color: var(--muted);">Өтінімдер әзірге жоқ.</p>`; return; }
+      const existingNotes = {};
+      box.querySelectorAll(".mgr-note").forEach((inp) => { existingNotes[inp.dataset.id] = inp.value; });
+
+      box.innerHTML = bData.tickets.map((t) => {
+        const draftStatus = manageDraftStatuses[t.id] || t.status;
+        const draftSpecialist = manageDraftSpecialists[t.id] || t.specialist || "Тағайындалмаған";
+        const draftNote = existingNotes[t.id] || "";
+        const dropdownId = `mgrStatusDropdown_${t.id}`;
+        const specDropdownId = `mgrSpecDropdown_${t.id}`;
+        const currentObj = TICKET_STATUS_OPTIONS.find((o) => o.value === draftStatus) || TICKET_STATUS_OPTIONS[0];
+        const currentSpecObj = SPECIALIST_OPTIONS.find((o) => o.value === draftSpecialist) || SPECIALIST_OPTIONS[0];
+
+        return `<div class="manage-ticket-card">
+          <div class="row-between" style="margin-bottom: 6px;"><div><strong>${t.id}</strong> · ${t.category} (${t.location})</div><span class="badge ${statusBadgeClass(t.status)}">${t.status}</span></div>
+          <div style="margin-bottom: 12px; color: var(--muted);">${t.description}</div>
+          <div class="manage-controls-grid">
+            <div id="${dropdownId}" class="custom-select ${openDropdownId === dropdownId ? "open" : ""}"><button type="button" id="mgrStatusTrigger_${t.id}" class="custom-select-trigger mgr-status-trigger" data-ticket-id="${t.id}" aria-expanded="${openDropdownId === dropdownId}" aria-haspopup="listbox"><span>${currentObj.label}</span><svg class="custom-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></button></div>
+            <div id="${specDropdownId}" class="custom-select ${openDropdownId === specDropdownId ? "open" : ""}"><button type="button" id="mgrSpecTrigger_${t.id}" class="custom-select-trigger mgr-spec-trigger" data-ticket-id="${t.id}" aria-expanded="${openDropdownId === specDropdownId}" aria-haspopup="listbox"><span>Шебер: ${currentSpecObj.label}</span><svg class="custom-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></button></div>
+            <div class="mgr-note-box">
+              <svg class="mgr-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+              <input type="text" class="mgr-note" data-id="${t.id}" maxlength="${NOTE_MAX_LEN}" value="${draftNote.replace(/"/g, "&quot;")}" placeholder="Түсініктеме / себеп жазыңыз" />
+              <span class="mgr-note-counter" data-counter-id="${t.id}">${draftNote.length}/${NOTE_MAX_LEN}</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm mgr-save" data-id="${t.id}" style="margin-top: 10px;">Мәртебені сақтау</button>
+        </div>`;
+      }).join("");
+
+      if (openDropdownId && openDropdownId.startsWith("mgrStatusDropdown_")) {
+        const tid = openDropdownId.replace("mgrStatusDropdown_", "");
+        const ticket = bData.tickets.find((item) => item.id === tid);
+        const activeTrigger = document.getElementById(`mgrStatusTrigger_${tid}`);
+        if (ticket && activeTrigger) renderPortalDropdownMenu({ triggerEl: activeTrigger, labelledById: null, options: TICKET_STATUS_OPTIONS, currentValue: manageDraftStatuses[tid] || ticket.status, onSelect: (val) => { manageDraftStatuses[tid] = val; renderAllAnimatedDropdowns(); renderPeriodPicker(bData); renderManage(bData); } });
+      }
+
+      if (openDropdownId && openDropdownId.startsWith("mgrSpecDropdown_")) {
+        const tid = openDropdownId.replace("mgrSpecDropdown_", "");
+        const ticket = bData.tickets.find((item) => item.id === tid);
+        const activeTrigger = document.getElementById(`mgrSpecTrigger_${tid}`);
+        if (ticket && activeTrigger) renderPortalDropdownMenu({ triggerEl: activeTrigger, labelledById: null, options: SPECIALIST_OPTIONS, currentValue: manageDraftSpecialists[tid] || ticket.specialist || "Тағайындалмаған", onSelect: (val) => { manageDraftSpecialists[tid] = val; renderAllAnimatedDropdowns(); renderPeriodPicker(bData); renderManage(bData); } });
+      }
+
+      box.querySelectorAll(".mgr-note").forEach((inp) => inp.addEventListener("input", () => {
+        const counter = box.querySelector(`[data-counter-id="${inp.dataset.id}"]`);
+        if (counter) counter.textContent = `${inp.value.length}/${NOTE_MAX_LEN}`;
+      }));
+
+      box.querySelectorAll(".mgr-status-trigger").forEach((btn) => btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const targetDropdownId = `mgrStatusDropdown_${btn.dataset.ticketId}`;
+        const nextOpen = openDropdownId !== targetDropdownId;
+        closeAllPopovers();
+        if (nextOpen) openDropdownId = targetDropdownId;
+        renderAllAnimatedDropdowns(); renderPeriodPicker(bData); renderManage(bData);
+      }));
+
+      box.querySelectorAll(".mgr-spec-trigger").forEach((btn) => btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const targetDropdownId = `mgrSpecDropdown_${btn.dataset.ticketId}`;
+        const nextOpen = openDropdownId !== targetDropdownId;
+        closeAllPopovers();
+        if (nextOpen) openDropdownId = targetDropdownId;
+        renderAllAnimatedDropdowns(); renderPeriodPicker(bData); renderManage(bData);
+      }));
+
+      box.querySelectorAll(".mgr-save").forEach((btn) => btn.addEventListener("click", () => {
+        const id = btn.dataset.id;
+        const ticket = bData.tickets.find((item) => item.id === id);
+        if (!ticket) return;
+        const nextStatus = manageDraftStatuses[id] || ticket.status;
+        const nextSpecialist = manageDraftSpecialists[id] || ticket.specialist || "Тағайындалмаған";
+        const noteInput = box.querySelector(`.mgr-note[data-id="${id}"]`).value.trim();
+        if (nextStatus === "Жабылды" && !noteInput) return showToast("Өтінімді «Жабылды» деп белгілеу үшін себебін жазыңыз.");
+        ticket.status = nextStatus;
+        ticket.specialist = nextSpecialist;
+        delete manageDraftStatuses[id];
+        ticket.logs.push({ status: nextStatus, note: `${nextSpecialist !== "Тағайындалмаған" ? `Шебер: ${nextSpecialist}. ` : ""}${noteInput || "Мәртебе жаңартылды"}`, at: nowStamp() });
+        saveDb(); showToast(`${ticket.id} мәртебесі «${nextStatus}» болып өзгертілді.`); render();
+      }));
+    }
+
+    function getInitials(fullName) {
+      const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "AU";
+      return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function renderProfile(user) {
+      if (!user) return;
+      const bData = ensureBuildingData(user.building);
+      document.getElementById("profAvatar").textContent = getInitials(user.name);
+      document.getElementById("profDisplayName").textContent = user.name;
+      document.getElementById("profRoleBadge").textContent = user.role === "manager" ? "Басқарушы" : "Тұрғын";
+      document.getElementById("profDisplayAddress").textContent = `${user.building} · ${user.apartment}`;
+      document.getElementById("profEmailText").textContent = user.email || "—";
+      document.getElementById("profPhoneText").textContent = user.phone || "—";
+      document.getElementById("profDbModeText").textContent = supabaseReady ? "Supabase (Бұлтты)" : "Локальды";
+
+      const myTickets = bData.tickets.filter((t) => t.authorId === user.id);
+      document.getElementById("profStatTickets").textContent = String(myTickets.length);
+      document.getElementById("profStatDone").textContent = String(myTickets.filter((t) => t.status === "Орындалды").length);
+      document.getElementById("profStatVotes").textContent = String((bData.polls || []).filter((p) => p.userVotes && p.userVotes[user.id]).length);
+
+      document.getElementById("profName").value = user.name;
+      document.getElementById("profApt").value = user.apartment;
+      document.getElementById("profEmail").value = user.email || "";
+      document.getElementById("profPhone").value = user.phone || "";
+      document.getElementById("profPin").value = "";
+      setFieldError("profName", "profNameError", null);
+      setFieldError("profEmail", "profEmailError", null);
+      setFieldError("profPhone", "profPhoneError", null);
+      setFieldError("profPin", "profPinError", null);
+
+      const currentScale = Number(localStorage.getItem(FONT_KEY) || "1");
+      document.querySelectorAll(".font-scale-option").forEach((btn) => btn.classList.toggle("active", Number(btn.dataset.scale) === currentScale));
+    }
+
+    function openTicketFormOnHome() {
+      activeTab = "home"; closeAllPopovers(); render();
+      const form = document.getElementById("ticketForm");
+      form.classList.remove("hidden");
+      renderTicketSubChoices(selectedTicketCategory);
+      document.getElementById("ticketLocation").focus();
+    }
+
+    document.getElementById("loginSendCodeBtn").addEventListener("click", () => handleSendEmailCode("login", "loginEmail", "loginEmailError", "loginEmailCode", "loginCodeError", null));
+    document.getElementById("regSendCodeBtn").addEventListener("click", () => handleSendEmailCode("register", "regEmail", "regEmailError", "regEmailCode", "regCodeError", "regName"));
+    document.getElementById("loginEmail").addEventListener("input", () => setFieldError("loginEmail", "loginEmailError", null));
+    document.getElementById("regEmail").addEventListener("input", () => setFieldError("regEmail", "regEmailError", null));
+    document.getElementById("profEmail").addEventListener("input", () => setFieldError("profEmail", "profEmailError", null));
+    document.getElementById("loginEmailCode").addEventListener("input", () => setFieldError("loginEmailCode", "loginCodeError", null));
+    document.getElementById("regEmailCode").addEventListener("input", () => setFieldError("regEmailCode", "regCodeError", null));
+
+    document.querySelectorAll("[data-quick-filter]").forEach((btn) => btn.addEventListener("click", () => {
+      selectedQuickFilter = btn.dataset.quickFilter;
+      const user = getCurrentUser();
+      if (user) renderTickets(ensureBuildingData(user.building), user);
+    }));
+
+    document.getElementById("addBuildingForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user || user.role !== "manager") return;
+      const addr = document.getElementById("newBuildingAddress").value.trim();
+      if (!addr) return;
+      ensureBuildingData(addr);
+      user.building = addr;
+      e.target.reset();
+      saveDb(); showToast(`Жаңа үй қосылды: ${addr}`); render();
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `ashyq-uy-backup-${nowStamp().slice(0, 10)}.json`;
+      a.click(); URL.revokeObjectURL(url);
+      showToast("Резервтік JSON файл жүктелді.");
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const imported = JSON.parse(String(reader.result));
+          if (!imported || typeof imported !== "object" || !imported.buildings || !Array.isArray(imported.users)) return showToast("JSON құрылымы жарамсыз.");
+          db = imported;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          for (const u of db.users) await syncUserToCloud(u);
+          for (const [bName, bObj] of Object.entries(db.buildings)) await syncBuildingToCloud(bName, bObj);
+          showToast("Деректер JSON файлдан сәтті қалпына келтірілді.");
+          render();
+        } catch { showToast("JSON файлын оқу мүмкін болмады."); }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("ticketPhotoInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      const preview = document.getElementById("ticketPhotoPreview");
+      if (!file) { draftTicketPhotoData = null; preview.classList.add("hidden"); preview.removeAttribute("src"); return; }
+      if (file.size > 2 * 1024 * 1024) { showToast("Сурет көлемі 2 МБ-тан аспауы керек."); e.target.value = ""; return; }
+      const reader = new FileReader();
+      reader.onload = () => { draftTicketPhotoData = String(reader.result); preview.src = draftTicketPhotoData; preview.classList.remove("hidden"); };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("ticketPhotoPreview").addEventListener("click", () => { if (draftTicketPhotoData) openPhotoLightbox(draftTicketPhotoData, "Жаңа өтінім фотосуреті"); });
+
+    document.getElementById("resetTicketFiltersBtn").addEventListener("click", () => {
+      document.getElementById("ticketSearch").value = "";
+      selectedFilterCategory = "all"; selectedFilterStatus = "all"; selectedQuickFilter = "all";
+      closeAllPopovers(); renderAllAnimatedDropdowns();
+      const user = getCurrentUser();
+      if (user) renderTickets(ensureBuildingData(user.building), user);
+      showToast("Сүзгілер тазартылды.");
+    });
+
+    document.getElementById("pollForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user || user.role !== "manager") return;
+      const bData = ensureBuildingData(user.building);
+      const question = document.getElementById("pollQuestion").value.trim();
+      const rawCustom = document.getElementById("pollCustomOptions").value.trim();
+      if (!question) return;
+      const parsedCustom = rawCustom ? rawCustom.split(",").map((s) => s.trim()).filter(Boolean).map((label, idx) => ({ id: "opt_" + idx, label })) : null;
+      bData.polls.unshift({ id: "p-" + Date.now(), question, customOptions: parsedCustom, closed: false, votes: parsedCustom ? Object.fromEntries(parsedCustom.map((o) => [o.id, 0])) : { yes: 0, no: 0, abstain: 0 }, userVotes: {} });
+      saveDb(); e.target.reset(); showToast("Жаңа дауыс беру жарияланды."); render();
+    });
+
+    document.getElementById("regName").addEventListener("input", () => setFieldError("regName", "regNameError", null));
+    document.getElementById("regBuilding").addEventListener("input", () => setFieldError("regBuilding", "regBuildingError", null));
+    document.getElementById("regApt").addEventListener("input", () => setFieldError("regApt", "regAptError", null));
+    document.getElementById("regPin").addEventListener("input", () => setFieldError("regPin", "regPinError", null));
+    document.getElementById("loginPin").addEventListener("input", () => setFieldError("loginPin", "loginPinError", null));
+    document.getElementById("profName").addEventListener("input", () => setFieldError("profName", "profNameError", null));
+    document.getElementById("profPin").addEventListener("input", () => setFieldError("profPin", "profPinError", null));
+
+    document.getElementById("regNextStepBtn").addEventListener("click", () => { if (validateStep1Fields()) { closeAllPopovers(); setRegisterStep(2); document.getElementById("regEmailCode")?.focus(); } });
+    document.getElementById("regPrevStepBtn").addEventListener("click", () => { closeAllPopovers(); setRegisterStep(1); });
+    document.getElementById("regManagerCode").addEventListener("input", clearManagerCodeError);
+
+    document.querySelectorAll(".font-scale-option").forEach((btn) => btn.addEventListener("click", () => { setFontScale(btn.dataset.scale); showToast("Қаріп мөлшері өзгертілді."); }));
+
+    document.getElementById("tabLogin").addEventListener("click", () => {
+      closeAllPopovers();
+      document.getElementById("tabLogin").classList.add("active"); document.getElementById("tabRegister").classList.remove("active");
+      document.getElementById("loginForm").classList.remove("hidden"); document.getElementById("registerForm").classList.add("hidden");
+      updateCodeUiForFlow("login");
+    });
+
+    document.getElementById("tabRegister").addEventListener("click", () => {
+      closeAllPopovers();
+      document.getElementById("tabRegister").classList.add("active"); document.getElementById("tabLogin").classList.remove("active");
+      document.getElementById("registerForm").classList.remove("hidden"); document.getElementById("loginForm").classList.add("hidden");
+      setRegisterStep(1); renderAllAnimatedDropdowns(); syncRegisterPanels();
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (Date.now() < loginLockUntil) {
+        const lockMsg = `Қате әрекеттер көп. ${Math.ceil((loginLockUntil - Date.now()) / 1000)} секундтан соң қайта көріңіз.`;
+        setFieldError("loginPin", "loginPinError", lockMsg); return showToast(lockMsg);
+      }
+      const rawEmail = document.getElementById("loginEmail").value;
+      const rawPhone = document.getElementById("loginPhone").value;
+      const codeInput = document.getElementById("loginEmailCode").value;
+      const pin = document.getElementById("loginPin").value.trim();
+
+      const emailErr = validateEmailAddress(rawEmail);
+      const phoneErr = validateKzPhone(rawPhone);
+      const pinErr = !/^\d{4}$/.test(pin) ? "PIN-код 4 саннан тұруы керек." : null;
+      setFieldError("loginEmail", "loginEmailError", emailErr);
+      setFieldError("loginPhone", "loginPhoneError", phoneErr);
+      setFieldError("loginPin", "loginPinError", pinErr);
+      if (emailErr || phoneErr || pinErr) return showToast(emailErr || phoneErr || pinErr);
+
+      const codeErr = verifyEmailCode("login", rawEmail, codeInput, "loginEmailCode", "loginCodeError");
+      if (codeErr) return showToast(codeErr);
+
+      if (supabaseReady) await loadCloudDbIntoMemory();
+      const cleanEmail = rawEmail.trim().toLowerCase();
+      const targetDigits = extractKzPhoneDigits(rawPhone);
+      const found = db.users.find((u) => extractKzPhoneDigits(u.phone) === targetDigits && u.pin === pin && (!u.email || u.email.toLowerCase() === cleanEmail));
+
+      if (!found) {
+        failedPinAttempts += 1;
+        let msg = "Email, телефон нөмірі немесе PIN-код қате.";
+        if (failedPinAttempts >= 3) { loginLockUntil = Date.now() + 15000; failedPinAttempts = 0; msg = "Қате әрекеттер 3 рет болды. 15 секунд күте тұрыңыз."; }
+        setFieldError("loginPin", "loginPinError", msg); return showToast(msg);
+      }
+
+      if (!found.email) found.email = cleanEmail;
+      failedPinAttempts = 0; loginLockUntil = 0; emailChallenges.login.code = "";
+      db.sessionUserId = found.id; activeTab = "home"; closeAllPopovers();
+      await loadCloudDbIntoMemory();
+      ensureBuildingData(found.building);
+      saveDb(); showToast(`Қош келдіңіз, ${found.name}!`); render();
+    });
+
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!validateStep1Fields()) return setRegisterStep(1);
+      if (regStep !== 2) return setRegisterStep(2);
+
+      const name = document.getElementById("regName").value.trim().replace(/\s+/g, " ");
+      const phone = document.getElementById("regPhone").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const building = document.getElementById("regBuilding").value.trim();
+      const apartment = document.getElementById("regApt").value.trim();
+      const codeInput = document.getElementById("regEmailCode").value;
+      const role = selectedRegRole;
+      const pin = document.getElementById("regPin").value.trim();
+      const mgrCode = document.getElementById("regManagerCode").value.trim();
+
+      const codeErr = verifyEmailCode("register", email, codeInput, "regEmailCode", "regCodeError");
+      if (codeErr) return showToast(codeErr);
+      if (!/^\d{4}$/.test(pin)) { const msg = "PIN-код 4 саннан тұруы керек."; setFieldError("regPin", "regPinError", msg); return showToast(msg); }
+
+      if (supabaseReady) await loadCloudDbIntoMemory();
+      const digits = extractKzPhoneDigits(phone);
+      if (db.users.some((u) => extractKzPhoneDigits(u.phone) === digits)) { setRegisterStep(1); const msg = "Бұл телефон нөмірі базада тіркелген."; setFieldError("regPhone", "regPhoneError", msg); return showToast(msg); }
+      if (db.users.some((u) => (u.email || "").toLowerCase() === email)) { setRegisterStep(1); const msg = "Бұл email пошта базада тіркелген."; setFieldError("regEmail", "regEmailError", msg); return showToast(msg); }
+
+      if (role === "manager") {
+        if (!mgrCode) { const msg = "Басқарушы растау кодын енгізіңіз."; showManagerCodeError(msg); return showToast(msg); }
+        if (mgrCode !== MANAGER_ACCESS_CODE) { const msg = "Қате код!"; showManagerCodeError(msg); return showToast(msg); }
+      }
+
+      clearManagerCodeError();
+      emailChallenges.register.code = "";
+      const newUser = { id: "u-" + Date.now(), name, phone, email, pin, role, building, apartment };
+      db.users.push(newUser);
+      db.sessionUserId = newUser.id;
+      const bData = ensureBuildingData(building);
+      activeTab = "home"; setRegisterStep(1); closeAllPopovers();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      await syncUserToCloud(newUser);
+      await syncBuildingToCloud(building, bData);
+      showToast("Тіркелу сәтті аяқталды және ортақ базаға сақталды!");
+      render();
+    });
+
+    document.getElementById("clearRecordsBtn").addEventListener("click", () => {
+      const user = getCurrentUser();
+      if (!user) return;
+      const bData = ensureBuildingData(user.building);
+      bData.polls = []; bData.announcements = []; bData.tickets = []; bData.finances = [];
+      lastReceipt = null; editingUrgentId = null; manageDraftStatuses = {}; manageDraftSpecialists = {};
+      saveDb(); showToast("Үй бойынша жазбалар тазартылды."); render();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      db.sessionUserId = null; setRegisterStep(1); closeAllPopovers();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      showToast("Аккаунттан шықтыңыз."); render();
+    });
+
+    document.getElementById("quickCreateBtn").addEventListener("click", () => {
+      const form = document.getElementById("ticketForm");
+      form.classList.toggle("hidden"); closeAllPopovers(); renderAllAnimatedDropdowns();
+      if (!form.classList.contains("hidden")) { renderTicketSubChoices(selectedTicketCategory); document.getElementById("ticketLocation").focus(); }
+    });
+
+    document.getElementById("cancelTicketFormBtn").addEventListener("click", () => { closeAllPopovers(); renderAllAnimatedDropdowns(); document.getElementById("ticketForm").classList.add("hidden"); });
+    document.getElementById("goCreateFromTicketsBtn").addEventListener("click", openTicketFormOnHome);
+
+    document.getElementById("ticketForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+      const bData = ensureBuildingData(user.building);
+      const ticketId = `Өтініш №${100 + bData.tickets.length + 1}`;
+      const stamp = nowStamp();
+      bData.tickets.unshift({
+        id: ticketId, authorId: user.id, authorName: user.name,
+        category: selectedTicketCategory, location: document.getElementById("ticketLocation").value.trim(),
+        description: document.getElementById("ticketDesc").value.trim(), specialist: "Тағайындалмаған",
+        photoData: draftTicketPhotoData, status: "Жаңа", rating: null, createdAt: stamp,
+        logs: [{ status: "Жаңа", note: "Өтінім жүйеге жіберілді", at: stamp }]
+      });
+      saveDb(); selectedSubChoice = ""; draftTicketPhotoData = null;
+      document.getElementById("ticketPhotoPreview").classList.add("hidden");
+      closeAllPopovers(); e.target.reset(); renderAllAnimatedDropdowns(); renderTicketSubChoices(selectedTicketCategory);
+      document.getElementById("ticketForm").classList.add("hidden");
+      showToast(`${ticketId} қабылданды.`); activeTab = "tickets"; render();
+    });
+
+    document.getElementById("ticketSearch").addEventListener("input", () => { const user = getCurrentUser(); if (user) renderTickets(ensureBuildingData(user.building), user); });
+
+    document.getElementById("togglePayFormBtn").addEventListener("click", () => {
+      const form = document.getElementById("residentPayForm");
+      form.classList.toggle("hidden"); closeAllPopovers(); renderAllAnimatedDropdowns();
+      if (!form.classList.contains("hidden")) renderPaymentMethodExtra("payMethodExtra", selectedPayMethod, "payRefInput");
+    });
+
+    document.getElementById("cancelPayFormBtn").addEventListener("click", () => { closeAllPopovers(); renderAllAnimatedDropdowns(); document.getElementById("residentPayForm").classList.add("hidden"); });
+
+    document.getElementById("residentPayForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+      const bData = ensureBuildingData(user.building);
+      const amount = Number(document.getElementById("payAmount").value);
+      const refCode = (document.getElementById("payRefInput")?.value || "").trim();
+      const period = selectedReportPeriod || "2026-11";
+      const stamp = nowStamp();
+      const receiptNo = "CHK-" + String(Date.now()).slice(-6);
+      bData.finances.unshift({ id: "f-" + Date.now(), period, type: "income", category: selectedPayCategory, paymentMethod: selectedPayMethod, refCode, amount, note: `${user.name} (${user.apartment}) төлемі` });
+      lastReceipt = { receiptNo, building: user.building, payer: user.name, apartment: user.apartment, category: selectedPayCategory, paymentMethod: selectedPayMethod, refCode, period, amount, createdAt: stamp };
+      saveDb(); closeAllPopovers(); e.target.reset(); document.getElementById("payAmount").value = "6500";
+      document.getElementById("residentPayForm").classList.add("hidden"); renderAllAnimatedDropdowns();
+      showToast("Төлем тіркелді, түбіртек дайын."); render();
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const user = getCurrentUser();
+      if (!user) return;
+      const bData = ensureBuildingData(user.building);
+      const rows = bData.finances.filter((f) => !selectedReportPeriod || f.period === selectedReportPeriod);
+      const csvLines = ["Кезең,Түрі,Санаты,Төлем түрі,Құжат/Код,Сомасы (₸),Түсіндірме", ...rows.map((r) => [r.period, r.type === "income" ? "Кіріс" : "Шығыс", r.category, r.paymentMethod || "", r.refCode || "", r.amount, r.note].map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))];
+      const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `ashyq-uy-report-${selectedReportPeriod || "all"}.csv`;
+      a.click(); URL.revokeObjectURL(url);
+      showToast("CSV есебі жүктелді.");
+    });
+
+    document.getElementById("announcementForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user || user.role !== "manager") return;
+      const bData = ensureBuildingData(user.building);
+      bData.announcements.unshift({ id: "a-" + Date.now(), type: selectedAnnType, title: document.getElementById("annTitle").value.trim(), body: document.getElementById("annBody").value.trim(), createdAt: nowStamp(), readBy: [user.id] });
+      saveDb(); closeAllPopovers(); e.target.reset(); renderAllAnimatedDropdowns(); showToast("Хабарландыру жарияланды."); render();
+    });
+
+    document.getElementById("financeForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user || user.role !== "manager") return;
+      const bData = ensureBuildingData(user.building);
+      bData.finances.unshift({ id: "f-" + Date.now(), period: document.getElementById("finPeriod").value.trim(), type: selectedFinType, category: document.getElementById("finCategory").value.trim(), paymentMethod: selectedFinPaymentMethod, refCode: (document.getElementById("finRefInput")?.value || "").trim(), amount: Number(document.getElementById("finAmount").value), note: document.getElementById("finNote").value.trim() });
+      saveDb(); closeAllPopovers(); e.target.reset(); document.getElementById("finPeriod").value = "2026-11";
+      renderAllAnimatedDropdowns(); renderPaymentMethodExtra("finMethodExtra", selectedFinPaymentMethod, "finRefInput");
+      showToast("Қаржы жазбасы есепке қосылды."); render();
+    });
+
+    document.getElementById("profileForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+      const newName = document.getElementById("profName").value.trim().replace(/\s+/g, " ");
+      const newApt = document.getElementById("profApt").value.trim();
+      const newEmail = document.getElementById("profEmail").value.trim().toLowerCase();
+      const newPhone = document.getElementById("profPhone").value.trim();
+      const newPin = document.getElementById("profPin").value.trim();
+
+      const nameErr = validateRealFullName(newName);
+      const emailErr = validateEmailAddress(newEmail);
+      const phoneErr = validateKzPhone(newPhone);
+      const pinErr = newPin && !/^\d{4}$/.test(newPin) ? "PIN-код 4 саннан тұруы керек." : null;
+      setFieldError("profName", "profNameError", nameErr);
+      setFieldError("profEmail", "profEmailError", emailErr);
+      setFieldError("profPhone", "profPhoneError", phoneErr);
+      setFieldError("profPin", "profPinError", pinErr);
+      if (nameErr || emailErr || phoneErr || pinErr) return showToast(nameErr || emailErr || phoneErr || pinErr);
+
+      const newDigits = extractKzPhoneDigits(newPhone);
+      if (db.users.some((u) => u.id !== user.id && extractKzPhoneDigits(u.phone) === newDigits)) { const msg = "Бұл телефон нөмірі басқа аккаунтқа тіркелген."; setFieldError("profPhone", "profPhoneError", msg); return showToast(msg); }
+      if (db.users.some((u) => u.id !== user.id && (u.email || "").toLowerCase() === newEmail)) { const msg = "Бұл email пошта басқа аккаунтқа тіркелген."; setFieldError("profEmail", "profEmailError", msg); return showToast(msg); }
+
+      user.name = newName; user.apartment = newApt; user.email = newEmail; user.phone = newPhone;
+      if (newPin) user.pin = newPin;
+      saveDb(); showToast("Профиль деректері жаңартылды."); render();
+    });
+
+    (async function bootApp() {
+      try {
+        registerPwaSupport();
+        initEmailJsClient();
+        initSupabaseClient();
+        mountBrandLogos();
+        ensureCodeTicker();
+        setFontScale(localStorage.getItem(FONT_KEY) || "1");
+        attachPhoneMask("loginPhone", "loginPhoneError");
+        attachPhoneMask("regPhone", "regPhoneError");
+        attachPhoneMask("profPhone", "profPhoneError");
+        attachSecretTogglers();
+        setRegisterStep(1);
+        updateCodeUiForFlow("login");
+        updateCodeUiForFlow("register");
+        renderAllAnimatedDropdowns();
+        syncRegisterPanels();
+        renderTicketSubChoices(selectedTicketCategory);
+        renderPaymentMethodExtra("payMethodExtra", selectedPayMethod, "payRefInput");
+        renderPaymentMethodExtra("finMethodExtra", selectedFinPaymentMethod, "finRefInput");
+        if (supabaseReady) await loadCloudDbIntoMemory();
+        render();
+      } finally {
+        runSplashScreen();
+      }
+    })();
+  </script>
+</body>
+</html>
